@@ -11,7 +11,7 @@
   "dir": "ltr",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%234f46e5'/%3E%3Ctext x='96' y='122' font-size='84' text-anchor='middle' fill='white' font-family='sans-serif'%3EK%3C/text%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%234f46e5'/%3E%3Ctext x='96' y='122' font-size='84' text-anchor='middle' fill='white' font-family='sans-serif'%3EK%3C/text%3E%3C/svg%3E",file_0000000000ec81f4b71966afcf158003.png,
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any"
