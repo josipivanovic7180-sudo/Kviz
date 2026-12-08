@@ -1,0 +1,12 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "KvizMajstor",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "KvizMajstor",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "description": "Kviz aplikacija s 8 kategorija, izradom kvizova i ljestvicom najboljih."
+}
