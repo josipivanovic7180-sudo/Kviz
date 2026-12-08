@@ -1,0 +1,2673 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KvizMajstor - Interaktivni Kvizovi</title>
+    <style>
+        /* Reset i osnovni varijabilni dizajn sustav - potpuno bez vanjskih ovisnosti */
+        :root {
+            --bg-page: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-subtle: #f1f5f9;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --text-light: #94a3b8;
+            --border-color: #e2e8f0;
+            --brand-50: #eef2ff;
+            --brand-100: #e0e7ff;
+            --brand-500: #6366f1;
+            --brand-600: #4f46e5;
+            --brand-700: #4338ca;
+            --brand-900: #312e81;
+            --emerald-50: #ecfdf5;
+            --emerald-100: #d1fae5;
+            --emerald-500: #10b981;
+            --emerald-600: #059669;
+            --emerald-700: #047857;
+            --amber-50: #fffbeb;
+            --amber-100: #fef3c7;
+            --amber-500: #f59e0b;
+            --amber-600: #d97706;
+            --amber-800: #92400e;
+            --rose-50: #fff1f2;
+            --rose-100: #ffe4e6;
+            --rose-500: #f43f5e;
+            --rose-600: #e11d48;
+            --rose-700: #be123c;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        /* Animacije */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pulse-fast {
+            animation: pulseAnim 1s infinite;
+        }
+        @keyframes pulseAnim {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.65; }
+        }
+
+        /* Navigacija / Zaglavlje */
+        header {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .nav-container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 16px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .brand-icon-box {
+            background: linear-gradient(135deg, var(--brand-600), var(--brand-700));
+            color: #ffffff;
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+        }
+
+        .brand-title {
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--text-main);
+        }
+        .brand-title span {
+            color: var(--brand-600);
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.875rem;
+            font-weight: 600;
+            padding: 8px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover {
+            background-color: var(--bg-subtle);
+            color: var(--text-main);
+        }
+        .nav-btn.active {
+            background-color: var(--brand-50);
+            color: var(--brand-700);
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px;
+            border-radius: 10px;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mobile-drawer {
+            display: none;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 16px 16px;
+            flex-direction: column;
+            gap: 6px;
+            box-shadow: var(--shadow-lg);
+        }
+        .mobile-drawer.open {
+            display: flex;
+        }
+        .mobile-drawer .nav-btn {
+            width: 100%;
+            justify-content: flex-start;
+            padding: 12px 14px;
+            font-size: 0.95rem;
+        }
+
+        @media (max-width: 680px) {
+            .nav-links { display: none; }
+            .mobile-menu-btn { display: inline-flex; }
+        }
+
+        /* Glavni spremnik */
+        main {
+            flex-grow: 1;
+            max-width: 1120px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 24px 16px 48px;
+        }
+
+        /* Hero baner */
+        .hero-card {
+            background: linear-gradient(135deg, #4f46e5 0%, #4338ca 55%, #312e81 100%);
+            border-radius: 24px;
+            padding: 28px 24px;
+            color: #ffffff;
+            box-shadow: 0 14px 28px -6px rgba(79, 70, 229, 0.28);
+            margin-bottom: 32px;
+            position: relative;
+            overflow: hidden;
+        }
+        @media (min-width: 640px) {
+            .hero-card { padding: 40px; }
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.16);
+            margin-bottom: 14px;
+        }
+
+        .hero-title {
+            font-size: 1.75rem;
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: -0.02em;
+            margin-bottom: 10px;
+            max-width: 600px;
+        }
+        @media (min-width: 640px) {
+            .hero-title { font-size: 2.25rem; }
+        }
+
+        .hero-subtitle {
+            color: #e0e7ff;
+            font-size: 0.95rem;
+            max-width: 580px;
+            margin-bottom: 24px;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        /* Gumbi */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 0.875rem;
+            padding: 12px 20px;
+            border-radius: 14px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            text-decoration: none;
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .btn-white {
+            background: #ffffff;
+            color: var(--brand-700);
+            box-shadow: var(--shadow-md);
+        }
+        .btn-white:hover {
+            background: var(--brand-50);
+        }
+        .btn-glass {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+        .btn-glass:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+        .btn-primary {
+            background: var(--brand-600);
+            color: #ffffff;
+            box-shadow: 0 6px 14px rgba(79, 70, 229, 0.25);
+        }
+        .btn-primary:hover {
+            background: var(--brand-700);
+        }
+        .btn-dark {
+            background: #0f172a;
+            color: #ffffff;
+            width: 100%;
+        }
+        .btn-dark:hover {
+            background: var(--brand-600);
+        }
+        .btn-secondary {
+            background: var(--bg-subtle);
+            color: var(--text-main);
+        }
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+        .btn-danger-outline {
+            background: transparent;
+            color: var(--rose-600);
+            border: 1px solid var(--rose-100);
+        }
+        .btn-danger-outline:hover {
+            background: var(--rose-50);
+        }
+
+        /* Naslovi sekcija i legenda težine */
+        .section-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .section-title {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+        .section-desc {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .difficulty-legend {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .dot-easy { background-color: var(--emerald-500); }
+        .dot-medium { background-color: var(--amber-500); }
+        .dot-hard { background-color: var(--rose-500); }
+
+        /* Grid kategorija */
+        .quiz-grid {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
+            gap: 18px;
+            margin-bottom: 40px;
+        }
+        @media (min-width: 700px) {
+            .quiz-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .quiz-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+        }
+        .quiz-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: #c7d2fe;
+        }
+
+        .quiz-card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .cat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: var(--shadow-md);
+        }
+        .grad-blue { background: linear-gradient(135deg, #3b82f6, #4f46e5); }
+        .grad-emerald { background: linear-gradient(135deg, #10b981, #0d9488); }
+        .grad-amber { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+        .grad-cyan { background: linear-gradient(135deg, #06b6d4, #2563eb); }
+        .grad-purple { background: linear-gradient(135deg, #a855f7, #db2777); }
+        .grad-rose { background: linear-gradient(135deg, #f43f5e, #dc2626); }
+        .grad-lime { background: linear-gradient(135deg, #84cc16, #16a34a); }
+        .grad-fuchsia { background: linear-gradient(135deg, #d946ef, #7e22ce); }
+        .grad-violet { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+
+        .quiz-badges {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+        .badge-prog {
+            background: var(--emerald-50);
+            color: var(--emerald-700);
+            border: 1px solid var(--emerald-100);
+        }
+        .badge-count {
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+        }
+
+        .quiz-card-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+        .quiz-card-desc {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .icon-btn-delete {
+            background: transparent;
+            border: none;
+            color: var(--text-light);
+            padding: 6px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .icon-btn-delete:hover {
+            background: var(--rose-50);
+            color: var(--rose-600);
+        }
+
+        /* Prazno stanje za vlastite kvizove */
+        .empty-box {
+            background: var(--bg-card);
+            border: 2px dashed var(--border-color);
+            border-radius: 20px;
+            padding: 36px 20px;
+            text-align: center;
+        }
+        .empty-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            background: var(--bg-subtle);
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 14px;
+        }
+
+        /* Modali */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(3px);
+            z-index: 50;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-backdrop.open {
+            display: flex;
+        }
+        .modal-card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            max-width: 440px;
+            width: 100%;
+            padding: 24px;
+            box-shadow: var(--shadow-xl);
+        }
+
+        /* Forme i inputi */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+        .form-input, .form-select {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            font-family: inherit;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            background: #ffffff;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .form-input:focus, .form-select:focus {
+            border-color: var(--brand-500);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+
+        /* Toggle prekidač za timer */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px;
+            border-radius: 14px;
+            background: var(--bg-page);
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: #cbd5e1;
+            transition: 0.25s;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.25s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: var(--brand-600);
+        }
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        /* Ekran za igranje kviza */
+        .play-wrapper {
+            max-width: 760px;
+            margin: 0 auto;
+        }
+        .play-hud {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 16px 20px;
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 20px;
+        }
+        .hud-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .hud-badges {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border: 1px solid transparent;
+        }
+        .diff-easy {
+            background: var(--emerald-100);
+            color: var(--emerald-700);
+            border-color: #a7f3d0;
+        }
+        .diff-medium {
+            background: var(--amber-100);
+            color: var(--amber-800);
+            border-color: #fde68a;
+        }
+        .diff-hard {
+            background: var(--rose-100);
+            color: var(--rose-700);
+            border-color: #fecdd3;
+        }
+        .pill-score {
+            background: var(--amber-50);
+            color: var(--amber-800);
+            border-color: #fde68a;
+        }
+        .pill-timer {
+            background: var(--brand-50);
+            color: var(--brand-900);
+            border-color: var(--brand-100);
+        }
+        .pill-timer.danger {
+            background: var(--rose-50);
+            color: var(--rose-700);
+            border-color: #fecdd3;
+        }
+
+        /* Segmentirana traka napretka */
+        .progress-segments {
+            display: flex;
+            gap: 5px;
+        }
+        .seg-item {
+            height: 8px;
+            flex: 1;
+            border-radius: 99px;
+            background: #e2e8f0;
+            transition: all 0.25s;
+        }
+        .seg-easy { background: var(--emerald-500); }
+        .seg-medium { background: var(--amber-500); }
+        .seg-hard { background: var(--rose-500); }
+        .seg-current {
+            box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #64748b;
+        }
+
+        /* Kartica pitanja i odgovori */
+        .question-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: var(--shadow-md);
+        }
+        @media (min-width: 640px) {
+            .question-box { padding: 32px; }
+        }
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 24px;
+            line-height: 1.35;
+        }
+        @media (min-width: 640px) {
+            .question-text { font-size: 1.45rem; }
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .option-btn {
+            width: 100%;
+            text-align: left;
+            padding: 14px 18px;
+            border-radius: 16px;
+            border: 2px solid var(--border-color);
+            background: #ffffff;
+            font-family: inherit;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            transition: all 0.15s;
+        }
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--brand-500);
+            background: var(--brand-50);
+        }
+        .option-btn:disabled {
+            cursor: default;
+        }
+        .opt-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .opt-letter {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--bg-subtle);
+            color: var(--text-main);
+            font-weight: 800;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .option-btn:hover:not(:disabled) .opt-letter {
+            background: var(--brand-600);
+            color: #ffffff;
+        }
+        .opt-text {
+            font-size: 0.98rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        /* Stanja nakon odgovora */
+        .option-btn.correct {
+            border-color: var(--emerald-500);
+            background: var(--emerald-50);
+        }
+        .option-btn.correct .opt-letter {
+            background: var(--emerald-600);
+            color: #ffffff;
+        }
+        .option-btn.wrong {
+            border-color: var(--rose-500);
+            background: var(--rose-50);
+        }
+        .option-btn.wrong .opt-letter {
+            background: var(--rose-600);
+            color: #ffffff;
+        }
+        .option-btn.dimmed {
+            opacity: 0.55;
+        }
+
+        .feedback-bar {
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            display: none;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+        .feedback-bar.show {
+            display: flex;
+        }
+        .auto-next-track {
+            width: 100%;
+            height: 5px;
+            background: var(--bg-subtle);
+            border-radius: 99px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+        .auto-next-fill {
+            height: 100%;
+            width: 100%;
+            background: var(--brand-600);
+            border-radius: 99px;
+            transform-origin: left;
+            transition: transform 1.4s linear;
+        }
+
+        /* Rezultati */
+        .results-summary {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 32px 20px;
+            text-align: center;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 24px;
+        }
+        .trophy-circle {
+            width: 72px;
+            height: 72px;
+            border-radius: 22px;
+            background: linear-gradient(135deg, #fbbf24, #f97316);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            box-shadow: 0 10px 20px rgba(245, 158, 11, 0.3);
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-width: 480px;
+            margin: 24px auto;
+        }
+        .stat-box {
+            background: var(--bg-page);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 14px 8px;
+        }
+        .stat-label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .stat-val {
+            font-size: 1.35rem;
+            font-weight: 800;
+        }
+
+        .review-card {
+            padding: 16px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 12px;
+        }
+        .review-card.ok {
+            border-color: #a7f3d0;
+            background: rgba(236, 253, 245, 0.45);
+        }
+        .review-card.bad {
+            border-color: #fecdd3;
+            background: rgba(255, 241, 242, 0.45);
+        }
+
+        /* Izrada kviza */
+        .panel-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 18px;
+        }
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+        @media (min-width: 600px) {
+            .form-grid-2 { grid-template-columns: 1fr 1fr; }
+        }
+        .option-edit-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-page);
+        }
+        .option-edit-box.is-correct {
+            border-color: var(--emerald-500);
+            background: var(--emerald-50);
+        }
+        .option-edit-box input[type="text"] {
+            border: none;
+            background: transparent;
+            width: 100%;
+            font-family: inherit;
+            font-size: 0.875rem;
+            outline: none;
+            color: var(--text-main);
+        }
+
+        /* Tablica ljestvice */
+        .table-wrap {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            overflow-x: auto;
+            box-shadow: var(--shadow-sm);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.875rem;
+        }
+        th {
+            background: var(--bg-page);
+            padding: 14px 16px;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+        }
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--bg-subtle);
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        .rank-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            font-weight: 800;
+            font-size: 0.8rem;
+        }
+        .rank-1 { background: #fef3c7; color: #b45309; }
+        .rank-2 { background: #e2e8f0; color: #334155; }
+        .rank-3 { background: #ffedd5; color: #9a3412; }
+
+        /* Toast obavijesti */
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            left: 20px;
+            z-index: 60;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .toast {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border-radius: 14px;
+            color: #ffffff;
+            font-size: 0.875rem;
+            font-weight: 600;
+            box-shadow: var(--shadow-lg);
+            max-width: 100%;
+        }
+        .toast-success { background: var(--emerald-600); }
+        .toast-error { background: var(--rose-600); }
+        .toast-info { background: #1e293b; }
+
+        /* Dijagnostički baner u slučaju greške */
+        #error-banner {
+            display: none;
+            background: #ffe4e6;
+            color: #9f1239;
+            border: 1px solid #fecdd3;
+            padding: 12px 16px;
+            margin: 12px 16px 0;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        /* Podnožje */
+        footer {
+            background: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            padding: 20px 16px;
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-top: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Dijagnostička traka za eventualne JS pogreške -->
+    <div id="error-banner" role="alert"></div>
+
+    <!-- Zaglavlje s ugrađenim SVG ikonama -->
+    <header>
+        <div class="nav-container">
+            <div class="brand-logo" onclick="app.navigate('home')">
+                <div class="brand-icon-box">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg>
+                </div>
+                <span class="brand-title">Kviz<span>Majstor</span></span>
+            </div>
+
+            <!-- Desktop navigacija -->
+            <nav class="nav-links">
+                <button onclick="app.navigate('home')" id="nav-home" class="nav-btn active">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                    Kvizovi
+                </button>
+                <button onclick="app.navigate('create')" id="nav-create" class="nav-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+                    Izradi kviz
+                </button>
+                <button onclick="app.navigate('leaderboard')" id="nav-leaderboard" class="nav-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                    Ljestvica
+                </button>
+            </nav>
+
+            <!-- Mobilni hamburger gumb -->
+            <button class="mobile-menu-btn" onclick="app.toggleMobileMenu()" aria-label="Izbornik">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+            </button>
+        </div>
+
+        <!-- Mobilni izbornik -->
+        <div id="mobile-menu" class="mobile-drawer">
+            <button onclick="app.navigate('home'); app.closeMobileMenu()" id="m-nav-home" class="nav-btn active">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                Kvizovi (8 kategorija)
+            </button>
+            <button onclick="app.navigate('create'); app.closeMobileMenu()" id="m-nav-create" class="nav-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+                Izradi vlastiti kviz
+            </button>
+            <button onclick="app.navigate('leaderboard'); app.closeMobileMenu()" id="m-nav-leaderboard" class="nav-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                Ljestvica najboljih
+            </button>
+        </div>
+    </header>
+
+    <!-- Glavni sadržaj aplikacije -->
+    <main id="app-container"></main>
+
+    <!-- Podnožje -->
+    <footer>
+        <p>&copy; 2026 KvizMajstor. Testirajte svoje znanje i izazovite prijatelje!</p>
+    </footer>
+
+    <!-- Spremnik za obavijesti -->
+    <div id="toast-container"></div>
+
+    <!-- Modal za potvrdu radnje -->
+    <div id="confirm-modal" class="modal-backdrop">
+        <div class="modal-card fade-in">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px; color:#d97706;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                <h3 id="confirm-title" style="font-size:1.1rem; font-weight:800; color:#0f172a;">Potvrda</h3>
+            </div>
+            <p id="confirm-message" style="font-size:0.9rem; color:#475569; margin-bottom:20px;">Jeste li sigurni?</p>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button id="confirm-cancel" class="btn btn-secondary">Odustani</button>
+                <button id="confirm-ok" class="btn" style="background:#e11d48; color:#fff;">Potvrdi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal prije početka kviza -->
+    <div id="setup-modal" class="modal-backdrop">
+        <div class="modal-card fade-in">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px;">
+                <div>
+                    <span id="setup-category-badge" class="badge" style="background:#e0e7ff; color:#4338ca; margin-bottom:6px;">Kategorija</span>
+                    <h2 id="setup-quiz-title" style="font-size:1.4rem; font-weight:800; color:#0f172a;">Naziv kviza</h2>
+                </div>
+                <button onclick="app.closeSetupModal()" style="background:transparent; border:none; color:#64748b; cursor:pointer; padding:4px;" aria-label="Zatvori">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <p id="setup-quiz-desc" style="font-size:0.875rem; color:#475569; margin-bottom:18px;">Opis kviza.</p>
+
+            <div class="form-group">
+                <label for="player-name" class="form-label">Vaše ime (za ljestvicu rezultata)</label>
+                <input type="text" id="player-name" class="form-input" placeholder="Unesite ime ili nadimak...">
+            </div>
+
+            <div class="toggle-row">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <div style="background:#e0e7ff; color:#4f46e5; padding:8px; border-radius:10px; display:flex;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></svg>
+                    </div>
+                    <div>
+                        <p style="font-size:0.875rem; font-weight:700; color:#0f172a;">Vremensko ograničenje</p>
+                        <p style="font-size:0.75rem; color:#64748b;">15s po pitanju + bodovi (100 / 150 / 250)</p>
+                    </div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="timer-toggle" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <button onclick="app.startQuiz()" class="btn btn-primary" style="width:100%; padding:14px; font-size:0.95rem;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                Započni kviz
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * SIGURNO SPREMIŠTE (localStorage + rezervna memorija za WebView)
+         */
+        const safeStorage = (() => {
+            const mem = {};
+            return {
+                get(key) {
+                    try {
+                        const val = window.localStorage.getItem(key);
+                        return val !== null ? val : (key in mem ? mem[key] : null);
+                    } catch (e) {
+                        return key in mem ? mem[key] : null;
+                    }
+                },
+                set(key, value) {
+                    mem[key] = String(value);
+                    try {
+                        window.localStorage.setItem(key, String(value));
+                    } catch (e) {}
+                },
+                remove(key) {
+                    delete mem[key];
+                    try {
+                        window.localStorage.removeItem(key);
+                    } catch (e) {}
+                }
+            };
+        })();
+
+        /**
+         * UGRADENE SVG IKONE I META PODACI TEŽINE
+         */
+        const ICONS = {
+            globe: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>',
+            cpu: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg>',
+            landmark: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>',
+            compass: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+            film: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg>',
+            music: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+            trophy: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+            book: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+            sparkles: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>',
+            trash: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
+            checkCircle: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>',
+            xCircle: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>'
+        };
+
+        const DIFFICULTY_META = {
+            easy: { order: 1, label: 'Lako', basePoints: 100, badgeClass: 'diff-easy', segClass: 'seg-easy' },
+            medium: { order: 2, label: 'Srednje', basePoints: 150, badgeClass: 'diff-medium', segClass: 'seg-medium' },
+            hard: { order: 3, label: 'Teško', basePoints: 250, badgeClass: 'diff-hard', segClass: 'seg-hard' }
+        };
+
+        /**
+         * KOMPAKTNA BAZA OD 8 KATEGORIJA (SVAKA S PO 30 PITANJA: 10 LAKIH, 10 SREDNJIH, 10 TEŠKIH)
+         * Format retka: "tezina|pitanje|odgovor0|odgovor1|odgovor2|odgovor3|indeksTocnog"
+         * Potpuno otporan na sintaktičke greške s navodnicima u mobilnim WebView preglednicima.
+         */
+        const RAW_CATEGORIES = [
+            {
+                id: 'opce-znanje',
+                title: 'Opće znanje',
+                category: 'Opće znanje',
+                description: 'Od svakodnevnih zanimljivosti do pravih enigmatskih izazova iz opće kulture.',
+                icon: 'globe',
+                colorClass: 'grad-blue',
+                rows: [
+                    'easy|Koliko dana ima prijestupna godina?|364|365|366|367|2',
+                    'easy|Koji je glavni grad Australije?|Sydney|Melbourne|Canberra|Perth|2',
+                    'easy|Koja je najmanja država na svijetu po površini?|Monako|San Marino|Vatikan|Lihtenštajn|2',
+                    'easy|Koliko minuta ima jedan sat?|50|60|70|100|1',
+                    'easy|Koja je valuta u Ujedinjenom Kraljevstvu?|Euro|Dolar|Britanska funta|Švicarski franak|2',
+                    'easy|Koliko kontinenata postoji na Zemlji prema najčešćoj podjeli?|5|6|7|8|2',
+                    'easy|Koja životinja je poznata kao kralj životinja?|Tigar|Lav|Slon|Medvjed|1',
+                    'easy|Koliko boja ima duga?|5|6|7|8|2',
+                    'easy|Koji mjesec u godini ima najmanje dana?|Siječanj|Veljača|Travanj|Studeni|1',
+                    'easy|Koji je službeni jezik u Austriji?|Austrijski|Njemački|Švicarski|Engleski|1',
+                    'medium|Koji kemijski element ima simbol Au?|Srebro|Aluminij|Zlato|Bakar|2',
+                    'medium|Koji se hrvatski grad naziva gradom baroka i glazbe?|Varaždin|Osijek|Dubrovnik|Šibenik|0',
+                    'medium|Koliko kostiju ima odraslo ljudsko tijelo?|186|206|226|256|1',
+                    'medium|Koji je najtvrđi prirodni mineral na Mohsovoj ljestvici?|Kvarc|Topaz|Dijamant|Korund|2',
+                    'medium|Koji je službeni jezik u Brazilu?|Španjolski|Portugalski|Francuski|Brazilski|1',
+                    'medium|Koji vitamin ljudsko tijelo sintetizira pod utjecajem sunčeve svjetlosti?|Vitamin A|Vitamin C|Vitamin D|Vitamin K|2',
+                    'medium|Koliko zuba ima odrasla osoba (uključujući umnjake)?|28|30|32|34|2',
+                    'medium|Koja je najbrža kopnena životinja na svijetu?|Lav|Gepard|Antilopa|Sokol|1',
+                    'medium|Koji grad je sjedište Europskog parlamenta (uz Bruxelles)?|Strasbourg|Ženeva|Beč|Luxembourg|0',
+                    'medium|Koja je valuta u Japanu?|Juan|Von|Jen|Baht|2',
+                    'hard|Kako se zove strah od zatvorenog prostora?|Agorafobija|Klaustrofobija|Akrofobija|Ksenofobija|1',
+                    'hard|Koja je jedina zemlja na svijetu čija zastava nema pravokutni ili kvadratni oblik?|Butan|Nepal|Šri Lanka|Brunej|1',
+                    'hard|Koja se valuta koristila u Hrvatskoj prije uvođenja hrvatske kune 1994. godine?|Hrvatski dinar|Jugoslavenski dinar|Hrvatska kruna|Banica|0',
+                    'hard|Koliko je ukupno zvjezdica na zastavi Europske unije?|10|12|15|27|1',
+                    'hard|Kako se zove najstarije hrvatsko sveučilište osnovano 1396. godine?|Sveučilište u Zagrebu|Sveučilište u Zadru|Sveučilište u Splitu|Sveučilište u Rijeci|1',
+                    'hard|Kako se naziva vještina uzgoja patuljastog drveća u posudama porijeklom iz Japana?|Origami|Ikebana|Bonsai|Haiku|2',
+                    'hard|Koja je jedina ptica koja može letjeti unatrag?|Lastavica|Kolibrić|Vrabac|Čiopa|1',
+                    'hard|Koliko je karata čisto zlato?|18 karata|22 karata|24 karata|32 karata|2',
+                    'hard|Koji je glavni grad Kanade?|Toronto|Vancouver|Ottawa|Montreal|2',
+                    'hard|U kojoj je državi izumljen papir prije otprilike 2000 godina?|Egiptu|Grčkoj|Kini|Indiji|2'
+                ]
+            },
+            {
+                id: 'znanost-tehnologija',
+                title: 'Znanost i tehnologija',
+                category: 'Znanost',
+                description: 'Putovanje od osnova Sunčevog sustava do kvantne fizike i računalne povijesti.',
+                icon: 'cpu',
+                colorClass: 'grad-emerald',
+                rows: [
+                    'easy|Koji je planet najbliži Suncu u našem Sunčevom sustavu?|Venera|Mars|Merkur|Zemlja|2',
+                    'easy|Koji plin čini najveći postotak Zemljine atmosfere?|Kisik|Ugljikov dioksid|Dušik|Argon|2',
+                    'easy|Tko je izumio izmjeničnu struju i indukcijski motor?|Thomas Edison|Nikola Tesla|Alexander Graham Bell|Guglielmo Marconi|1',
+                    'easy|Koja je kemijska formula vode?|CO2|H2O|O2|NaCl|1',
+                    'easy|Koji dio računala služi kao njegova glavna radna memorija?|HDD|RAM|GPU|USB|1',
+                    'easy|Koji je najveći planet u Sunčevom sustavu?|Saturn|Jupiter|Uran|Neptun|1',
+                    'easy|Na kojoj temperaturi (pri normalnom tlaku) ključa čista voda?|80 °C|90 °C|100 °C|120 °C|2',
+                    'easy|Što biljke upijaju iz zraka tijekom fotosinteze?|Kisik|Ugljikov dioksid|Dušik|Helij|1',
+                    'easy|Koji organ u ljudskom tijelu pumpa krv?|Pluća|Jetra|Srce|Bubrezi|2',
+                    'easy|Što znači kratica USB?|Universal Serial Bus|United System Base|Ultra Speed Byte|Universal Storage Block|0',
+                    'medium|Što znači kratica HTTP u web adresama?|HyperText Transfer Protocol|High Tech Transmission Process|Hyperlink Text Transfer Program|Host Transfer Text Protocol|0',
+                    'medium|Koji dio stanice se naziva elektranom stanice jer proizvodi energiju (ATP)?|Ribosom|Mitohondrij|Jezgra|Golgijevo tijelo|1',
+                    'medium|Koje godine je predstavljen prvi Apple iPhone?|2005.|2007.|2009.|2010.|1',
+                    'medium|Kako se zvao prvi umjetni satelit lansiran u svemir 1957. godine?|Apollo 11|Voyager 1|Sputnjik 1|Explorer 1|2',
+                    'medium|Koja je krvna grupa poznata kao univerzalni darivatelj crvenih krvnih stanica?|A+|B-|AB+|0-|3',
+                    'medium|Tko je formulirao zakon opće gravitacije i tri zakona gibanja?|Galileo Galilei|Isaac Newton|Albert Einstein|Johannes Kepler|1',
+                    'medium|Koji je kemijski simbol za željezo?|Ir|Fe|Zn|Pb|1',
+                    'medium|Koliko kromosoma ima zdrava ljudska tjelesna stanica?|23|44|46|48|2',
+                    'medium|Koji je najlakši kemijski element u periodnom sustavu?|Helij|Vodik|Litij|Kisik|1',
+                    'medium|Tko je osmislio World Wide Web (WWW) 1989. godine u CERN-u?|Bill Gates|Tim Berners-Lee|Linus Torvalds|Steve Wozniak|1',
+                    'hard|Koja je subatomska čestica otkrivena 2012. godine u CERN-u poznata i kao Božja čestica?|Graviton|Higgsov bozon|Tahion|Neutrino|1',
+                    'hard|Koji je programski jezik osmislio Guido van Rossum početkom 1990-ih?|Java|Python|Ruby|C++|1',
+                    'hard|Koliko iznosi apsolutna nula u Celzijevim stupnjevima?|-173,15 °C|-273,15 °C|-373,15 °C|-459,67 °C|1',
+                    'hard|Koji je fizičar formulirao načelo neodređenosti u kvantnoj mehanici?|Niels Bohr|Werner Heisenberg|Erwin Schrödinger|Max Planck|1',
+                    'hard|Koliko bitova sadrži jedna IPv6 mrežna adresa?|32 bita|64 bita|128 bita|256 bita|2',
+                    'hard|Kako se zove najveći Saturnov prirodni satelit koji ima gustu atmosferu?|Europa|Ganimed|Titan|Io|2',
+                    'hard|Tko je otkrio penicilin 1928. godine?|Louis Pasteur|Alexander Fleming|Robert Koch|Edward Jenner|1',
+                    'hard|Koja je mjerna jedinica za električni otpor u SI sustavu?|Volt|Amper|Om (Ohm)|Farad|2',
+                    'hard|Tko je stvorio jezgru (kernel) operacijskog sustava Linux 1991. godine?|Richard Stallman|Linus Torvalds|Dennis Ritchie|Ken Thompson|1',
+                    'hard|Približno koliko iznosi brzina svjetlosti u vakuumu?|150.000 km/s|300.000 km/s|450.000 km/s|600.000 km/s|1'
+                ]
+            },
+            {
+                id: 'povijest',
+                title: 'Povijest',
+                category: 'Povijest',
+                description: 'Od poznatih otkrića i antičkih civilizacija do ključnih prekretnica svjetske povijesti.',
+                icon: 'landmark',
+                colorClass: 'grad-amber',
+                rows: [
+                    'easy|Koje godine je Kristofor Kolumbo prvi put stigao do obala Amerike?|1488.|1492.|1498.|1502.|1',
+                    'easy|Tko je bio prvi predsjednik Sjedinjenih Američkih Država?|Thomas Jefferson|Abraham Lincoln|George Washington|John Adams|2',
+                    'easy|U kojem se hrvatskom gradu nalazi poznati rimski amfiteatar (Arena)?|Splitu|Zadru|Puli|Solinu|2',
+                    'easy|Koje godine je započeo Prvi svjetski rat?|1912.|1914.|1916.|1918.|1',
+                    'easy|Koji je rimski car dao izgraditi palaču u današnjem Splitu?|August|Neron|Dioklecijan|Konstantin|2',
+                    'easy|Koje godine je završio Drugi svjetski rat u Europi?|1943.|1944.|1945.|1946.|2',
+                    'easy|U kojoj su drevnoj državi izgrađene velike piramide u Gizi?|Grčkoj|Egiptu|Perziji|Kini|1',
+                    'easy|Tko je bio prvi čovjek koji je kročio na Mjesec 1969. godine?|Buzz Aldrin|Jurij Gagarin|Neil Armstrong|Michael Collins|2',
+                    'easy|Koje godine je potonuo poznati putnički brod Titanic?|1908.|1912.|1915.|1920.|1',
+                    'easy|Kako se zvao slavni vojskovođa i car Francuske rođen na Korzici?|Luj XIV.|Napoleon Bonaparte|Karlo Veliki|Maksimilijan Robespierre|1',
+                    'medium|Koje godine je pao Berlinski zid?|1987.|1989.|1991.|1993.|1',
+                    'medium|Koja je antička civilizacija izgradila grad Machu Picchu?|Maje|Asteci|Inke|Olmeci|2',
+                    'medium|Koji je hrvatski kralj okrunjen 925. godine (prema tradiciji)?|Kralj Zvonimir|Kralj Tomislav|Kralj Petar Krešimir IV.|Knez Branimir|1',
+                    'medium|Kako se zvao brod na kojem je Charles Darwin putovao oko svijeta?|HMS Victory|HMS Beagle|HMS Endeavour|Santa Maria|1',
+                    'medium|Koje je godine Hrvatska postala punopravna članica Europske unije?|2009.|2011.|2013.|2015.|2',
+                    'medium|Koje godine je započela Francuska revolucija padom Bastille?|1776.|1789.|1799.|1804.|1',
+                    'medium|Tko je bio prvi čovjek u svemiru (1961.)?|Neil Armstrong|Jurij Gagarin|Alan Shepard|Valentina Tereškova|1',
+                    'medium|Koja je država ukinula ropstvo 1865. godine nakon Građanskog rata?|Velika Britanija|Francuska|Sjedinjene Američke Države|Španjolska|2',
+                    'medium|Koji je poznati hrvatski ban postavljen 1848. godine?|Ban Nikola Šubić Zrinski|Ban Josip Jelačić|Ban Ivan Mažuranić|Ban Petar Zrinski|1',
+                    'medium|Kako se zvao pomorac čija je ekspedicija prva oplovila svijet (1519.–1522.)?|Vasco da Gama|Ferdinand Magellan|James Cook|Amerigo Vespucci|1',
+                    'hard|Koje godine je potpisan Westfalski mir kojim je završio Tridesetogodišnji rat?|1618.|1648.|1683.|1713.|1',
+                    'hard|Tko je bio posljednji car Zapadnog Rimskog Carstva svrgnut 476. godine?|Romul Augustul|Konstantin Veliki|Justinijan I.|Teodozije I.|0',
+                    'hard|Koja je drevna biblioteka u Egiptu bila najveće središte znanja antičkog svijeta?|Pergamska|Aleksandrijska|Asurbanipalova|Celzova|1',
+                    'hard|Na kojem je otoku pronađena Bašćanska ploča, jedan od najvrjednijih spomenika hrvatske pismenosti?|Cres|Krk|Rab|Pag|1',
+                    'hard|Koje je godine održan prvi zasjedajući sabor u povijesti moderne neovisne Republike Hrvatske (Dan državnosti)?|30. svibnja 1990.|25. lipnja 1991.|8. listopada 1991.|15. siječnja 1992.|0',
+                    'hard|Koje godine je Dubrovačka Republika ukinuta odlukom Napoleonovog maršala Marmonta?|1797.|1806.|1808.|1815.|2',
+                    'hard|Tko je bio vođa obrane Sigeta 1566. godine protiv osmanske vojske sultana Sulejmana I.?|Petar Kružić|Nikola Šubić Zrinski|Krsto Frankopan|Toma Bakač Erdődy|1',
+                    'hard|Koje godine je izumitelj Johannes Gutenberg tiskao svoju poznatu Bibliju pokretnim slovima?|1435.|1455.|1475.|1492.|1',
+                    'hard|Kako se zvao drevni trgovački put koji je povezivao Kinu sa Sredozemljem?|Put začina|Put svile|Jantarni put|Kraljevska cesta|1',
+                    'hard|Koje godine je potpisana Magna Carta (Velika povelja sloboda) u Engleskoj?|1066.|1215.|1348.|1415.|1'
+                ]
+            },
+            {
+                id: 'geografija',
+                title: 'Geografija',
+                category: 'Geografija',
+                description: 'Istražite kontinente, rijeke, planinske vrhove i skrivene kutke našeg planeta.',
+                icon: 'compass',
+                colorClass: 'grad-cyan',
+                rows: [
+                    'easy|Koji je najviši planinski vrh na svijetu?|K2|Kilimandžaro|Mount Everest|Mont Blanc|2',
+                    'easy|Koji ocean razdvaja Europu i Sjevernu Ameriku?|Tihi ocean|Atlantski ocean|Indijski ocean|Arktički ocean|1',
+                    'easy|Koja je najduža rijeka u Hrvatskoj (duljinom toka kroz RH)?|Dunav|Drava|Sava|Kupa|2',
+                    'easy|Na kojem se kontinentu nalazi pustinja Sahara?|Azija|Afrika|Australija|Južna Amerika|1',
+                    'easy|Koji je glavni grad Japana?|Peking|Seul|Tokio|Bangkok|2',
+                    'easy|Koji je najveći ocean na Zemlji?|Atlantski ocean|Tihi (Pacifički) ocean|Indijski ocean|Arktički ocean|1',
+                    'easy|Koji je glavni grad Italije?|Milano|Venecija|Rim|Napulj|2',
+                    'easy|Na kojem se kontinentu nalazi rijeka Amazona?|Afrika|Azija|Južna Amerika|Sjeverna Amerika|2',
+                    'easy|Koje more oplakuje hrvatsku obalu?|Egejsko more|Jadransko more|Tirensko more|Crno more|1',
+                    'easy|Koja država je po površini najveća na svijetu?|Kanada|Kina|Sjedinjene Američke Države|Rusija|3',
+                    'medium|Koji je najveći otok na svijetu (ne računajući kontinente)?|Madagaskar|Borneo|Grenland|Nova Gvineja|2',
+                    'medium|Koji morski tjesnac razdvaja Europu i Afriku?|Bospor|Gibraltarski tjesnac|Dardaneli|Beringov prolaz|1',
+                    'medium|Kroz koliko država protječe rijeka Dunav?|6|8|10|12|2',
+                    'medium|Koja je najveća pustinja na svijetu (uključujući polarne pustinje)?|Sahara|Gobi|Antarktika|Arapska pustinja|2',
+                    'medium|Koji je najviši planinski vrh u Republici Hrvatskoj (1831 m)?|Vaganski vrh|Sinjal (Dinara)|Sveti Jure|Risnjak|1',
+                    'medium|Koji je najduži planinski lanac na kopnu (u Južnoj Americi)?|Himalaja|Stjenjak|Ande|Alpe|2',
+                    'medium|Koji je najveći hrvatski otok po površini (uz Cres)?|Brač|Hvar|Krk|Korčula|2',
+                    'medium|Koja država ima najviše stanovnika na svijetu (prema podacima od 2023./2024.)?|Kina|Indija|SAD|Indonezija|1',
+                    'medium|Koji je glavni grad Švicarske (de facto savezni grad)?|Zürich|Ženeva|Bern|Basel|2',
+                    'medium|Koja rijeka protječe kroz London?|Seina|Temza|Rajna|Elba|1',
+                    'hard|Koja je najdublja točka u svjetskim oceanima (Marijanska brazda)?|Challenger Deep|Java Trench|Puerto Rico Trench|Tonga Trench|0',
+                    'hard|Koji je glavni grad Kazahstana (od 2022. ponovno pod tim imenom)?|Almati|Astana|Taškent|Biškek|1',
+                    'hard|Između kojih se dviju država nalazi jezero Titicaca?|Čilea i Argentine|Perua i Bolivije|Brazila i Paragvaja|Kolumbije i Ekvadora|1',
+                    'hard|Koja je država površinom najveća u Africi?|Demokratska Republika Kongo|Alžir|Sudan|Libija|1',
+                    'hard|Koji je najjužniji glavni grad neke suverene države na svijetu?|Canberra|Buenos Aires|Wellington|Santiago|2',
+                    'hard|Koja je najmanja država na kopnenom dijelu Afrike?|Gambija|Džibuti|Esvatini|Ruanda|0',
+                    'hard|Koji kanal povezuje Sredozemno more i Crveno more?|Panamski kanal|Sueski kanal|Kielski kanal|Korintski kanal|1',
+                    'hard|Koje je najdublje jezero na svijetu (nalazi se u Rusiji)?|Kaspijsko jezero|Bajkalsko jezero|Viktorijino jezero|Tanganjika|1',
+                    'hard|Koji je glavni grad Mongolije?|Ulan Bator|Biškek|Dušanbe|Ašgabat|0',
+                    'hard|Koji je najstariji nacionalni park u Hrvatskoj, proglašen 1949. godine?|Krka|Plitvička jezera|Paklenica|Risnjak|1'
+                ]
+            },
+            {
+                id: 'film-serije',
+                title: 'Film i serije',
+                category: 'Film i serije',
+                description: 'Od holivudskih blockbustera i kultnih serija do filmskih klasika za prave cinefile.',
+                icon: 'film',
+                colorClass: 'grad-purple',
+                rows: [
+                    'easy|Tko glumi lik Tonyja Starka (Iron Mana) u Marvelovom filmskom svemiru?|Chris Evans|Robert Downey Jr.|Chris Hemsworth|Mark Ruffalo|1',
+                    'easy|Kako se zove vjerni robot-suputnik Lukea Skywalkera u Ratovima zvijezda?|C-3PO|R2-D2|BB-8|WALL-E|1',
+                    'easy|Koji je film osvojio 11 Oscara, a radnja mu se odvija na poznatom potonulom brodu?|Kum|Titanic|Avatar|Gladijator|1',
+                    'easy|Kako se zove čarobnjačka škola koju pohađa Harry Potter?|Beauxbatons|Durmstrang|Hogwarts|Ilvermorny|2',
+                    'easy|Koji je omiljeni napitak tajnog agenta Jamesa Bonda?|Viski s ledom|Martini (protresen, ne promiješan)|Mojito|Gin tonic|1',
+                    'easy|Kako se zove zeleni ogar iz poznatog animiranog filma studija DreamWorks?|Shrek|Hulk|Grinch|Mike Wazowski|0',
+                    'easy|U kojem izmišljenom gradu djeluje superjunak Batman?|Metropolis|Gotham City|Star City|Central City|1',
+                    'easy|Kako se zove slavni arheolog kojeg glumi Harrison Ford?|Indiana Jones|Jack Sparrow|Han Solo|Rick O\'Connell|0',
+                    'easy|Koliko je patuljaka živjelo sa Snjeguljicom u Disneyevom klasiku?|5|6|7|8|2',
+                    'easy|Kako se zove lavić, glavni junak Disneyevog filma Kralj lavova?|Mufasa|Simba|Scar|Timon|1',
+                    'medium|Kako se zove izmišljeni kontinent u kojem se odvija većina radnje serije Igra prijestolja?|Međuzemlje|Westeros|Narnija|Tamriel|1',
+                    'medium|Koji je redatelj stvorio filmske klasike poput Jurskog parka i Schindlerove liste?|Martin Scorsese|Steven Spielberg|Quentin Tarantino|Christopher Nolan|1',
+                    'medium|U seriji Breaking Bad, koje je tajno ime bivšeg profesora kemije Waltera Whitea?|Escobar|Heisenberg|Gus|Saul|1',
+                    'medium|Koji je animirani film studija Pixar prvi dugometražni film u potpunosti stvoren računalnom animacijom (1995.)?|Potraga za Nemom|Priča o igračkama|Čudovišta iz ormara|Izbavitelji|1',
+                    'medium|Koji glumac tumači glavnu ulogu u filmskom serijalu John Wick?|Tom Cruise|Keanu Reeves|Liam Neeson|Jason Statham|1',
+                    'medium|Koje boje je pilula koju Neo uzima u filmu Matrix kako bi saznao istinu?|Plava|Crvena|Zelena|Žuta|1',
+                    'medium|U kojem se kafiću najčešće okuplja ekipa iz humoristične serije Prijatelji?|MacLaren\'s|Central Perk|Monk\'s Café|Cheers|1',
+                    'medium|Tko je režirao filmsku trilogiju Gospodar prstenova?|Peter Jackson|Guillermo del Toro|Ridley Scott|James Cameron|0',
+                    'medium|Koji je glumac osvojio Oscara za ulogu u filmu Povratnik (The Revenant)?|Brad Pitt|Leonardo DiCaprio|Matthew McConaughey|Joaquin Phoenix|1',
+                    'medium|Kako se zove izmišljeni gradić u Indiani u kojem se odvija radnja serije Stranger Things?|Hawkins|Riverdale|Sunnydale|Smallville|0',
+                    'hard|Tko je režirao kultni japanski film Sedam samuraja iz 1954. godine?|Hayao Miyazaki|Akira Kurosawa|Yasujirō Ozu|Takeshi Kitano|1',
+                    'hard|Koji je prvi film u povijesti koji nije na engleskom jeziku, a osvojio je Oscara za najbolji film?|Roma|Parazit|Život je lijep|Amour|1',
+                    'hard|Kako se zove fiktivni grad u kojem se odvija radnja kultne serije Davida Lyncha Twin Peaks?|Twin Peaks|Castle Rock|Derry|Silent Hill|0',
+                    'hard|Koji je jedini hrvatski film nominiran za Oscara za najbolji međunarodni film (1958.)?|Tko pjeva zlo ne misli|Cesta duga godinu dana|Breza|H-8|1',
+                    'hard|Tko je režirao znanstveno-fantastično remek-djelo 2001: Odiseja u svemiru?|Ridley Scott|Stanley Kubrick|George Lucas|Francis Ford Coppola|1',
+                    'hard|Koji je hrvatski filmski producent osvojio dva Oscara za filmove Schindlerova lista i Gladijator?|Veljko Bulajić|Branko Lustig|Dušan Vukotić|Vatroslav Mimica|1',
+                    'hard|Koji je hrvatski animirani film Dušana Vukotića osvojio Oscara 1962. godine?|Profesor Baltazar|Surogat|Inspektor Maska|Krava na Mjesecu|1',
+                    'hard|Tko je režirao kultni film Pakleni šund (Pulp Fiction) iz 1994. godine?|Martin Scorsese|Quentin Tarantino|Guy Ritchie|Coen braća|1',
+                    'hard|Kako se zove slavni crno-bijeli film Orsona Wellesa iz 1941. koji se često proglašava najboljim filmom svih vremena?|Casablanca|Građanin Kane|Vrtoglavica|Psiho|1',
+                    'hard|Koja je prva glumica u povijesti koja je osvojila četiri Oscara za glumu?|Meryl Streep|Katharine Hepburn|Ingrid Bergman|Bette Davis|1'
+                ]
+            },
+            {
+                id: 'glazba',
+                title: 'Glazba',
+                category: 'Glazba',
+                description: 'Testirajte svoje znanje o pop ikonama, rock legendama i klasičnim skladateljima.',
+                icon: 'music',
+                colorClass: 'grad-rose',
+                rows: [
+                    'easy|Koja je pjevačica poznata kao Kraljica popa?|Britney Spears|Beyoncé|Madonna|Lady Gaga|2',
+                    'easy|Iz koje države dolazi poznati pop sastav ABBA?|Norveške|Danske|Švedske|Finske|2',
+                    'easy|Koji glazbeni instrument ima 88 crnih i bijelih tipki?|Harfa|Klavir|Harmonika|Orgulje|1',
+                    'easy|Koliko žica ima standardna akustična ili električna gitara?|4|5|6|8|2',
+                    'easy|Tko je poznat kao Kralj rock and rolla?|Chuck Berry|Elvis Presley|Johnny Cash|Frank Sinatra|1',
+                    'easy|Koliko žica ima standardna violina?|3|4|5|6|1',
+                    'easy|Koji je pjevač poznat kao Kralj popa i izvođač plesa Moonwalk?|Prince|Michael Jackson|Stevie Wonder|Lionel Richie|1',
+                    'easy|Iz koje države potječe ples i glazbeni stil tango?|Španjolske|Brazila|Argentine|Kube|2',
+                    'easy|Kako se zove najpoznatiji glazbeni festival u Hrvatskoj koji se održava na splitskim Prokurativama?|Dora|Splitski festival|Porin|Melodije Istre i Kvarnera|1',
+                    'easy|Koji glazbeni instrument svira poznati hrvatski dvojac 2Cellos?|Violinu|Violončelo|Kontrabas|Harfu|1',
+                    'medium|Koji glazbeni sastav je snimio legendarni album Abbey Road?|The Rolling Stones|Pink Floyd|The Beatles|Queen|2',
+                    'medium|Tko je bio frontmen i pjevač britanske grupe Queen?|David Bowie|Freddie Mercury|Elton John|Mick Jagger|1',
+                    'medium|Koji je slavni skladatelj nastavio skladati unatoč tome što je potpuno oglušio?|Wolfgang Amadeus Mozart|Ludwig van Beethoven|Johann Sebastian Bach|Antonio Vivaldi|1',
+                    'medium|Koji je hrvatski pjevač otpjevao bezvremenski hit Cesarica?|Gibonni|Oliver Dragojević|Toni Cetinski|Massimo|1',
+                    'medium|Koje je godine hrvatska grupa Riva pobijedila na Eurosongu s pjesmom Rock Me?|1987.|1989.|1991.|1993.|1',
+                    'medium|Tko je napisao tekst i glazbu za poznatu pjesmu Cesarica?|Zdenko Runjić|Zlatan Stipišić Gibonni|Tonči Huljić|Arsen Dedić|1',
+                    'medium|Iz koje države dolazi poznati rock sastav U2?|Engleske|Škotske|Irske|SAD-a|2',
+                    'medium|Koji je legendarni reggae glazbenik rođen na Jamajci izveo hit No Woman, No Cry?|Peter Tosh|Bob Marley|Jimmy Cliff|Sean Paul|1',
+                    'medium|Kako se zove najprestižnija hrvatska diskografska nagrada?|Zlatni studio|Porin|Cesarica|Večernjakova ruža|1',
+                    'medium|Koji je talijanski tenor poznat po izvedbi arije Nessun dorma i nastupu Tri tenora?|Andrea Bocelli|Luciano Pavarotti|Enrico Caruso|Eros Ramazzotti|1',
+                    'hard|Koji je najprodavaniji glazbeni album svih vremena u svijetu?|Back in Black (AC/DC)|The Dark Side of the Moon (Pink Floyd)|Thriller (Michael Jackson)|Rumours (Fleetwood Mac)|2',
+                    'hard|Tko je skladao poznati ciklus od četiri violinska koncerta Četiri godišnja doba?|Antonio Vivaldi|Georg Friedrich Händel|Niccolò Paganini|Giuseppe Verdi|0',
+                    'hard|Koja je opera hrvatskog skladatelja Jakova Gotovca najizvođenija u svijetu?|Nikola Šubić Zrinjski|Ero s onoga svijeta|Porin|Ljubav i zloba|1',
+                    'hard|Koji je skladatelj napisao balet Labuđe jezero?|Igor Stravinski|Petar Iljič Čajkovski|Sergej Prokofjev|Sergej Rahmanjinov|1',
+                    'hard|U kojem je gradu rođen slavni austrijski skladatelj Wolfgang Amadeus Mozart?|Beču|Salzburgu|Innsbrucku|Grazu|1',
+                    'hard|Tko je uglazbio stihove hrvatske himne Lijepa naša domovino?|Vatroslav Lisinski|Josip Runjanin|Ivan Zajc|Ferdo Livadić|1',
+                    'hard|Koja je prva hrvatska opera koju je 1846. godine skladao Vatroslav Lisinski?|Porin|Ljubav i zloba|Nikola Šubić Zrinjski|Mila Gojsalića|1',
+                    'hard|Koji je njemački barokni skladatelj napisao Brandenburške koncerte?|Johann Sebastian Bach|Georg Philipp Telemann|Johannes Brahms|Richard Wagner|0',
+                    'hard|Koja je pjesma grupe Queen iz 1975. godine poznata po opernom dijelu i trajanju od gotovo 6 minuta?|We Will Rock You|Bohemian Rhapsody|Radio Ga Ga|Don\'t Stop Me Now|1',
+                    'hard|Koji je poznati jazz trubač snimio legendarni album Kind of Blue iz 1959. godine?|Louis Armstrong|Miles Davis|Dizzy Gillespie|Chet Baker|1'
+                ]
+            },
+            {
+                id: 'sport',
+                title: 'Sport',
+                category: 'Sport',
+                description: 'Od osnova nogometa i košarke do olimpijskih rekorda i povijesnih sportskih uspjeha.',
+                icon: 'trophy',
+                colorClass: 'grad-lime',
+                rows: [
+                    'easy|Koliko igrača čini jednu košarkašku petorku na terenu?|4|5|6|7|1',
+                    'easy|Svake koliko godina se održavaju Ljetne olimpijske igre?|Svake 2 godine|Svake 3 godine|Svake 4 godine|Svake 5 godina|2',
+                    'easy|Na kojoj se podlozi igra teniski Grand Slam turnir Wimbledon?|Zemlja|Trava|Tvrda podloga|Tepih|1',
+                    'easy|Koliko minuta traje regularni dio jedne nogometne utakmice?|80 minuta|90 minuta|100 minuta|120 minuta|1',
+                    'easy|Koliko krugova sadrži olimpijska zastava?|4|5|6|7|1',
+                    'easy|Koliko igrača jedne momčadi smije istovremeno biti na nogometnom terenu?|9|10|11|12|2',
+                    'easy|U kojem se sportu koristi reket i pernata loptica?|Tenis|Skvoš|Badminton|Stolni tenis|2',
+                    'easy|Koliko bodova vrijedi pogodak iza linije za tricu u košarci?|1 bod|2 boda|3 boda|4 boda|2',
+                    'easy|Koji je sport poznat kao kraljica sportova?|Plivanje|Gimnastika|Atletika|Tenis|2',
+                    'easy|Na kojoj se podlozi igra teniski turnir Roland Garros u Parizu?|Trava|Zemlja (šljaka)|Beton|Parket|1',
+                    'medium|Koje je godine hrvatska nogometna reprezentacija osvojila srebrnu medalju na Svjetskom prvenstvu u Rusiji?|2014.|2016.|2018.|2022.|2',
+                    'medium|Tko drži svjetski rekord u utrci na 100 metara s vremenom 9,58 sekundi?|Tyson Gay|Usain Bolt|Yohan Blake|Carl Lewis|1',
+                    'medium|Koliko ukupno polja ima standardna šahovska ploča?|32|48|64|81|2',
+                    'medium|Koja je država osvojila najviše naslova svjetskog prvaka u nogometu (5 titula)?|Njemačka|Argentina|Italija|Brazil|3',
+                    'medium|Koji je hrvatski nogometaš osvojio Zlatnu loptu (Ballon d\'Or) 2018. godine?|Davor Šuker|Ivan Rakitić|Luka Modrić|Mario Mandžukić|2',
+                    'medium|Koje je godine hrvatska nogometna reprezentacija osvojila prvu brončanu medalju na SP-u u Francuskoj?|1994.|1998.|2002.|2006.|1',
+                    'medium|Koliko minuta traje jedno poluvrijeme u rukometnoj utakmici?|20 minuta|25 minuta|30 minuta|35 minuta|2',
+                    'medium|Koja je hrvatska skijašica osvojila ukupno 4 olimpijske zlatne medalje?|Nika Fleiss|Ana Jelušić|Janica Kostelić|Zrinka Ljutić|2',
+                    'medium|Koliko igrača jedne ekipe igra u bazenu tijekom vaterpolske utakmice (uključujući vratara)?|6|7|8|9|1',
+                    'medium|Tko je bio najbolji strijelac Svjetskog nogometnog prvenstva 1998. godine s 6 pogodaka?|Ronaldo|Zinedine Zidane|Davor Šuker|Gabriel Batistuta|2',
+                    'hard|Tko je jedini tenisač u povijesti koji je osvojio Wimbledon s pozivnicom (wild card) 2001. godine?|Goran Ivanišević|Boris Becker|Pete Sampras|Andre Agassi|0',
+                    'hard|Koji je sportaš osvojio najviše olimpijskih zlatnih medalja u povijesti (23 zlata)?|Larisa Latinjina|Michael Phelps|Paavo Nurmi|Mark Spitz|1',
+                    'hard|U kojem je gradu održana prva moderna Olimpijada 1896. godine?|Parizu|Londonu|Ateni|Rimu|2',
+                    'hard|Koja je hrvatska atletičarka osvojila dva olimpijska zlata u bacanju diska (2012. i 2016.)?|Blanka Vlašić|Sandra Elkasević (Perković)|Sara Kolak|Janica Kostelić|1',
+                    'hard|Koliko iznosi duljina maratonske utrke?|40,195 km|41,195 km|42,195 km|43,195 km|2',
+                    'hard|Koje je godine hrvatska rukometna reprezentacija osvojila svoje prvo olimpijsko zlato u Atlanti?|1992.|1996.|2000.|2004.|1',
+                    'hard|Koje je godine hrvatska muška košarkaška reprezentacija osvojila srebro u finalu OI u Barceloni protiv američkog Dream Teama?|1988.|1992.|1996.|2000.|1',
+                    'hard|Koji je jedini hrvatski nogometni klub koji je osvojio europski trofej (Kup velesajamskih gradova 1967.)?|Hajduk Split|Dinamo Zagreb|Rijeka|Osijek|1',
+                    'hard|Koliko je metara dugačak olimpijski bazen za plivanje?|25 metara|50 metara|75 metara|100 metara|1',
+                    'hard|Koja je hrvatska bacačica koplja osvojila olimpijsko zlato u Rio de Janeiru 2016. godine?|Blanka Vlašić|Sandra Perković|Sara Kolak|Matea Parlov Koštro|2'
+                ]
+            },
+            {
+                id: 'knjizevnost-umjetnost',
+                title: 'Književnost i umjetnost',
+                category: 'Kultura',
+                description: 'Od bajki i slavnih slika do remek-djela svjetske i hrvatske književnosti.',
+                icon: 'book',
+                colorClass: 'grad-fuchsia',
+                rows: [
+                    'easy|Tko je autor serijala knjiga o mladom čarobnjaku Harryju Potteru?|J.R.R. Tolkien|J.K. Rowling|George R.R. Martin|C.S. Lewis|1',
+                    'easy|Tko je naslikao čuveni portret Mona Lisa?|Michelangelo|Leonardo da Vinci|Raphael|Donatello|1',
+                    'easy|Kako se zove drveni lutak kojemu naraste nos svaki put kad slaže?|Petar Pan|Pinokio|Gulliver|Aladin|1',
+                    'easy|Koje su tri osnovne (primarne) boje u slikarstvu?|Crvena, zelena, plava|Crvena, žuta, plava|Narančasta, ljubičasta, zelena|Crna, bijela, siva|1',
+                    'easy|Tko je napisao poznatu bajku Ružno pače?|Braća Grimm|Hans Christian Andersen|Charles Perrault|Oscar Wilde|1',
+                    'easy|Kako se zove poznati detektiv iz Ulice Baker 221B kojeg je stvorio Arthur Conan Doyle?|Hercule Poirot|Sherlock Holmes|Miss Marple|Inspector Clouseau|1',
+                    'easy|Tko je napisao roman Vlak u snijegu i Družba Pere Kvržice?|Ivan Kušan|Mato Lovrak|Zvonimir Balog|Grigor Vitez|1',
+                    'easy|Kako se zove djevojčica koja u bajci posjećuje bolesnu baku i susreće vuka?|Pepeljuga|Crvenkapica|Trnoružica|Zlatokosa|1',
+                    'easy|Koliko redaka ima tradicionalni japanski pjesnički oblik haiku?|2 retka|3 retka|4 retka|5 redaka|1',
+                    'easy|Tko je napisao fantastičnu trilogiju Gospodar prstenova?|C.S. Lewis|J.R.R. Tolkien|Terry Pratchett|George R.R. Martin|1',
+                    'medium|Tko je naslikao poznato umjetničko djelo Zvjezdana noć?|Pablo Picasso|Vincent van Gogh|Claude Monet|Salvador Dalí|1',
+                    'medium|Koja je hrvatska književnica napisala Priče iz davnine i Čudnovate zgode šegrta Hlapića?|Marija Jurić Zagorka|Ivana Brlić-Mažuranić|Vesna Parun|Dubravka Ugrešić|1',
+                    'medium|Tko je napisao tragediju Hamlet?|Charles Dickens|William Shakespeare|Victor Hugo|Johann Wolfgang von Goethe|1',
+                    'medium|Koji je španjolski umjetnik poznat po slikama s rastopljenim satovima (Postojanost pamćenja)?|Pablo Picasso|Salvador Dalí|Joan Miró|Francisco Goya|1',
+                    'medium|Tko je autor poznatog filozofskog romana Mali princ?|Jules Verne|Antoine de Saint-Exupéry|Albert Camus|Alexandre Dumas|1',
+                    'medium|Tko je napisao poznati španjolski roman Bistri vitez Don Quijote od Manche?|Lope de Vega|Miguel de Cervantes|Federico García Lorca|Gabriel García Márquez|1',
+                    'medium|Koja je hrvatska novinarka i književnica napisala ciklus romana Grička vještica?|Ivana Brlić-Mažuranić|Marija Jurić Zagorka|Slava Raškaj|Dora Pejačević|1',
+                    'medium|Koji je španjolski slikar jedan od osnivača kubizma i autor slike Guernica?|Salvador Dalí|Pablo Picasso|Diego Velázquez|Francisco Goya|1',
+                    'medium|Tko je napisao hrvatski povijesni roman Zlatarovo zlato?|Ante Kovačić|August Šenoa|Vjenceslav Novak|Ksaver Šandor Gjalski|1',
+                    'medium|Koji je američki pisac napisao novelu Starac i more?|F. Scott Fitzgerald|Ernest Hemingway|John Steinbeck|Mark Twain|1',
+                    'hard|Tko je autor poznatog epa Judita napisanog 1501. godine, zvanog ocem hrvatske književnosti?|Marin Držić|Marko Marulić|Ivan Gundulić|Petar Hektorović|1',
+                    'hard|Koji ruski pisac je napisao romane Zločin i kazna te Braća Karamazovi?|Lav Tolstoj|Fjodor Mihajlovič Dostojevski|Anton Čehov|Nikolaj Gogolj|1',
+                    'hard|U kojem se pariškom muzeju čuva slavna antička skulptura Miloska Venera?|Musée d\'Orsay|Louvre|Centar Pompidou|Musée Rodin|1',
+                    'hard|Tko je naslikao fresku Stvaranje Adama na stropu Sikstinske kapele?|Leonardo da Vinci|Michelangelo Buonarroti|Sandro Botticelli|Caravaggio|1',
+                    'hard|Tko je napisao komediju Dundo Maroje, jedno od najpoznatijih djela hrvatske renesanse?|Marko Marulić|Marin Držić|Hanibal Lucić|Ivan Gundulić|1',
+                    'hard|Tko je napisao poznatu hrvatsku pjesmu Voćka poslije kiše?|Tin Ujević|Dobriša Cesarić|Antun Branko Šimić|Dragutin Tadijanović|1',
+                    'hard|Koji je talijanski pjesnik napisao Božanstvenu komediju?|Francesco Petrarca|Dante Alighieri|Giovanni Boccaccio|Torquato Tasso|1',
+                    'hard|Tko je poznati hrvatski kipar koji je izradio skulpture Zdenac života i Povijest Hrvata?|Antun Augustinčić|Ivan Meštrović|Robert Frangeš Mihanović|Vojin Bakić|1',
+                    'hard|Koji je norveški ekspresionistički slikar naslikao čuvenu sliku Krik?|Gustav Klimt|Edvard Munch|Egon Schiele|Wassily Kandinsky|1',
+                    'hard|Tko je autor dramskog ciklusa o obitelji Glembay (Gospoda Glembajevi)?|Ranko Marinković|Miroslav Krleža|Ivo Andrić|Antun Gustav Matoš|1'
+                ]
+            }
+        ];
+
+        const DEFAULT_QUIZZES = RAW_CATEGORIES.map(cat => ({
+            id: cat.id,
+            title: cat.title,
+            category: cat.category,
+            description: cat.description,
+            icon: cat.icon,
+            colorClass: cat.colorClass,
+            isCustom: false,
+            questions: cat.rows.map((row, idx) => {
+                const parts = row.split('|');
+                return {
+                    id: `${cat.id}_q_${idx}`,
+                    difficulty: parts[0],
+                    question: parts[1],
+                    options: [parts[2], parts[3], parts[4], parts[5]],
+                    correct: parseInt(parts[6], 10) || 0
+                };
+            })
+        }));
+
+        /**
+         * GLAVNI UPRAVLJAČ APLIKACIJOM
+         */
+        const app = {
+            state: {
+                currentView: 'home',
+                quizzes: [],
+                highScores: [],
+                seenQuestions: {},
+                lastSessionIds: {},
+                activeQuiz: null,
+                activeSessionQuestions: [],
+                playerName: 'Igrač',
+                useTimer: true,
+                currentQuestionIndex: 0,
+                score: 0,
+                correctCount: 0,
+                timeLeft: 15,
+                timerInterval: null,
+                autoAdvanceTimeout: null,
+                isAnswered: false,
+                userAnswers: [],
+                draftQuestions: []
+            },
+
+            init() {
+                this.loadFromStorage();
+                this.navigate('home');
+            },
+
+            loadFromStorage() {
+                try {
+                    const rawCustom = safeStorage.get('kvizmajstor_custom_quizzes');
+                    const savedCustom = rawCustom ? JSON.parse(rawCustom) : [];
+                    const normalizedCustom = Array.isArray(savedCustom)
+                        ? savedCustom.map(q => ({
+                            ...q,
+                            questions: this.sortQuestionsByDifficulty(
+                                (q.questions || []).map((item, idx) => ({
+                                    ...item,
+                                    id: item.id || `${q.id}_q_${idx}`
+                                }))
+                            )
+                        }))
+                        : [];
+                    this.state.quizzes = [...DEFAULT_QUIZZES, ...normalizedCustom];
+
+                    const rawScores = safeStorage.get('kvizmajstor_high_scores');
+                    const savedScores = rawScores ? JSON.parse(rawScores) : [];
+                    this.state.highScores = Array.isArray(savedScores) ? savedScores : [];
+
+                    const rawSeen = safeStorage.get('km_seen_v2');
+                    const parsedSeen = rawSeen ? JSON.parse(rawSeen) : {};
+                    this.state.seenQuestions = (parsedSeen && typeof parsedSeen === 'object' && !Array.isArray(parsedSeen))
+                        ? parsedSeen
+                        : {};
+
+                    const lastPlayer = safeStorage.get('kvizmajstor_last_player');
+                    if (lastPlayer) {
+                        this.state.playerName = lastPlayer;
+                    }
+                } catch (e) {
+                    this.state.quizzes = [...DEFAULT_QUIZZES];
+                    this.state.highScores = [];
+                    this.state.seenQuestions = {};
+                }
+            },
+
+            saveSeenQuestions() {
+                safeStorage.set('km_seen_v2', JSON.stringify(this.state.seenQuestions));
+            },
+
+            /**
+             * Fisher-Yates algoritam za nepristrano nasumično miješanje niza
+             */
+            shuffleArray(arr) {
+                const copy = [...arr];
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    const temp = copy[i];
+                    copy[i] = copy[j];
+                    copy[j] = temp;
+                }
+                return copy;
+            },
+
+            /**
+             * Nasumično miješanje 4 ponuđena odgovora uz očuvanje točnog indeksa
+             */
+            shuffleQuestionOptions(questionObj) {
+                const indexedOptions = questionObj.options.map((text, idx) => ({
+                    text,
+                    isCorrect: idx === questionObj.correct
+                }));
+                const shuffled = this.shuffleArray(indexedOptions);
+                const newCorrectIndex = shuffled.findIndex(item => item.isCorrect);
+                return {
+                    ...questionObj,
+                    options: shuffled.map(item => item.text),
+                    correct: newCorrectIndex >= 0 ? newCorrectIndex : 0
+                };
+            },
+
+            /**
+             * Pametni odabir 15 pitanja (5 easy, 5 medium, 5 hard) s prioritetom neviđenih pitanja
+             */
+            buildSessionQuestions(quiz) {
+                const allQuestions = (quiz.questions || []).map((q, idx) => ({
+                    ...q,
+                    id: q.id || `${quiz.id}_q_${idx}`,
+                    difficulty: q.difficulty || 'medium'
+                }));
+
+                const seenSet = new Set(this.state.seenQuestions[quiz.id] || []);
+                const lastRoundSet = new Set(this.state.lastSessionIds[quiz.id] || []);
+                const levels = [
+                    { key: 'easy', target: 5 },
+                    { key: 'medium', target: 5 },
+                    { key: 'hard', target: 5 }
+                ];
+
+                const selectedRaw = [];
+                const idsToMarkSeen = new Set(seenSet);
+                const hasAllStandardTiers = levels.every(lvl =>
+                    allQuestions.filter(q => q.difficulty === lvl.key).length >= lvl.target
+                );
+
+                if (hasAllStandardTiers) {
+                    levels.forEach(({ key, target }) => {
+                        const pool = allQuestions.filter(q => q.difficulty === key);
+                        const unseen = pool.filter(q => !seenSet.has(q.id));
+
+                        if (unseen.length >= target) {
+                            const picked = this.shuffleArray(unseen).slice(0, target);
+                            picked.forEach(q => {
+                                selectedRaw.push(q);
+                                idsToMarkSeen.add(q.id);
+                            });
+                        } else {
+                            // Ukloni dosad viđena pitanja te razine težine kako bi se ciklus obnovio
+                            pool.forEach(q => idsToMarkSeen.delete(q.id));
+
+                            const picked = [...this.shuffleArray(unseen)];
+                            const pickedIds = new Set(picked.map(q => q.id));
+
+                            // Nadopuni iz ostatka bazena, izbjegavajući pitanja iz upravo odigrane prethodne runde
+                            const fallbackFresh = this.shuffleArray(
+                                pool.filter(q => !pickedIds.has(q.id) && !lastRoundSet.has(q.id))
+                            );
+                            const fallbackAny = this.shuffleArray(
+                                pool.filter(q => !pickedIds.has(q.id) && lastRoundSet.has(q.id))
+                            );
+                            const combinedFallback = [...fallbackFresh, ...fallbackAny];
+
+                            for (let i = 0; i < combinedFallback.length && picked.length < target; i++) {
+                                picked.push(combinedFallback[i]);
+                            }
+
+                            picked.forEach(q => {
+                                selectedRaw.push(q);
+                                idsToMarkSeen.add(q.id);
+                            });
+                        }
+                    });
+                } else {
+                    // Prilagođeni korisnički kviz s proizvoljnim brojem pitanja
+                    const sortedPool = this.sortQuestionsByDifficulty(allQuestions);
+                    const maxCount = Math.min(15, sortedPool.length);
+                    const unseen = sortedPool.filter(q => !seenSet.has(q.id));
+
+                    let chosen;
+                    if (unseen.length >= maxCount) {
+                        chosen = this.shuffleArray(unseen).slice(0, maxCount);
+                    } else {
+                        sortedPool.forEach(q => idsToMarkSeen.delete(q.id));
+                        const picked = [...this.shuffleArray(unseen)];
+                        const pickedIds = new Set(picked.map(q => q.id));
+                        const rest = this.shuffleArray(sortedPool.filter(q => !pickedIds.has(q.id)));
+                        chosen = [...picked, ...rest].slice(0, maxCount);
+                    }
+
+                    const sortedChosen = this.sortQuestionsByDifficulty(chosen);
+                    sortedChosen.forEach(q => {
+                        selectedRaw.push(q);
+                        idsToMarkSeen.add(q.id);
+                    });
+                }
+
+                // Ažuriraj evidenciju odigranih pitanja u safeStorage i pamti zadnju rundu
+                this.state.seenQuestions[quiz.id] = Array.from(idsToMarkSeen);
+                this.state.lastSessionIds[quiz.id] = selectedRaw.map(q => q.id);
+                this.saveSeenQuestions();
+
+                // Nasumično izmiješaj ponuđene odgovore za svako odabrano pitanje
+                return selectedRaw.map(q => this.shuffleQuestionOptions(q));
+            },
+
+            getUnseenCountForQuiz(quiz) {
+                const allQuestions = quiz.questions || [];
+                const seenSet = new Set(this.state.seenQuestions[quiz.id] || []);
+                return allQuestions.filter((q, idx) => !seenSet.has(q.id || `${quiz.id}_q_${idx}`)).length;
+            },
+
+            sortQuestionsByDifficulty(questions) {
+                return [...questions]
+                    .map(q => ({
+                        ...q,
+                        difficulty: q.difficulty || 'medium'
+                    }))
+                    .sort((a, b) => {
+                        const orderA = (DIFFICULTY_META[a.difficulty] || DIFFICULTY_META.medium).order;
+                        const orderB = (DIFFICULTY_META[b.difficulty] || DIFFICULTY_META.medium).order;
+                        return orderA - orderB;
+                    });
+            },
+
+            saveCustomQuizzes() {
+                const customOnly = this.state.quizzes.filter(q => q.isCustom);
+                safeStorage.set('kvizmajstor_custom_quizzes', JSON.stringify(customOnly));
+            },
+
+            saveHighScore(entry) {
+                this.state.highScores.push(entry);
+                this.state.highScores.sort((a, b) => b.score - a.score || b.percentage - a.percentage);
+                this.state.highScores = this.state.highScores.slice(0, 50);
+                safeStorage.set('kvizmajstor_high_scores', JSON.stringify(this.state.highScores));
+            },
+
+            navigate(view) {
+                this.stopTimer();
+                this.clearAutoAdvance();
+                this.state.currentView = view;
+
+                ['home', 'create', 'leaderboard'].forEach(v => {
+                    const dBtn = document.getElementById(`nav-${v}`);
+                    const mBtn = document.getElementById(`m-nav-${v}`);
+                    if (dBtn) dBtn.classList.toggle('active', v === view);
+                    if (mBtn) mBtn.classList.toggle('active', v === view);
+                });
+
+                const container = document.getElementById('app-container');
+                if (!container) return;
+
+                if (view === 'home') this.renderHome(container);
+                else if (view === 'create') this.renderCreate(container);
+                else if (view === 'leaderboard') this.renderLeaderboard(container);
+                else if (view === 'play') this.renderPlay(container);
+                else if (view === 'results') this.renderResults(container);
+
+                try {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } catch (e) {
+                    window.scrollTo(0, 0);
+                }
+            },
+
+            toggleMobileMenu() {
+                const menu = document.getElementById('mobile-menu');
+                if (menu) menu.classList.toggle('open');
+            },
+
+            closeMobileMenu() {
+                const menu = document.getElementById('mobile-menu');
+                if (menu) menu.classList.remove('open');
+            },
+
+            showToast(message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const toast = document.createElement('div');
+                toast.className = `toast toast-${type} fade-in`;
+                toast.textContent = message;
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.25s ease';
+                    setTimeout(() => toast.remove(), 250);
+                }, 3000);
+            },
+
+            showConfirm(title, message, onConfirm) {
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('confirm-title').textContent = title;
+                document.getElementById('confirm-message').textContent = message;
+                modal.classList.add('open');
+
+                const cancelBtn = document.getElementById('confirm-cancel');
+                const okBtn = document.getElementById('confirm-ok');
+
+                const cleanup = () => {
+                    modal.classList.remove('open');
+                    cancelBtn.onclick = null;
+                    okBtn.onclick = null;
+                };
+
+                cancelBtn.onclick = cleanup;
+                okBtn.onclick = () => {
+                    cleanup();
+                    onConfirm();
+                };
+            },
+
+            /**
+             * POGLED 1: POČETNA STRANICA (8 KATEGORIJA + MOJI KVIZOVI)
+             */
+            renderHome(container) {
+                const defaultQuizzes = this.state.quizzes.filter(q => !q.isCustom);
+                const customQuizzes = this.state.quizzes.filter(q => q.isCustom);
+
+                let html = `
+                    <div class="fade-in">
+                        <div class="hero-card">
+                            <span class="hero-badge">&#10024; Znanje je moć</span>
+                            <h1 class="hero-title">Provjerite svoje znanje i zabavite se!</h1>
+                            <p class="hero-subtitle">
+                                Odaberite jednu od 8 kategorija s pitanjima poredanim od lakših prema težima ili izradite vlastiti kviz.
+                            </p>
+                            <div class="hero-actions">
+                                <button onclick="document.getElementById('categories-section').scrollIntoView({behavior: 'smooth'})" class="btn btn-white">
+                                    Odaberi kviz
+                                </button>
+                                <button onclick="app.navigate('create')" class="btn btn-glass">
+                                    + Izradi svoj kviz
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="categories-section">
+                            <div class="section-header">
+                                <div>
+                                    <h2 class="section-title">Kategorije kvizova (${defaultQuizzes.length})</h2>
+                                    <p class="section-desc">Svaka kategorija ima 30 pitanja u bazi — u svakoj rundi dobivate 15 novih od lakšeg prema težem</p>
+                                </div>
+                                <div class="difficulty-legend">
+                                    <span class="dot dot-easy"></span> Lako
+                                    <span>&rarr;</span>
+                                    <span class="dot dot-medium"></span> Srednje
+                                    <span>&rarr;</span>
+                                    <span class="dot dot-hard"></span> Teško
+                                </div>
+                            </div>
+
+                            <div class="quiz-grid">
+                                ${defaultQuizzes.map(quiz => this.createQuizCardHTML(quiz)).join('')}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="section-header">
+                                <div>
+                                    <h2 class="section-title">Moji kvizovi</h2>
+                                    <p class="section-desc">Kvizovi koje ste vi izradili i spremili</p>
+                                </div>
+                                <button onclick="app.navigate('create')" class="btn btn-secondary">+ Novi kviz</button>
+                            </div>
+                `;
+
+                if (customQuizzes.length === 0) {
+                    html += `
+                        <div class="empty-box">
+                            <div class="empty-icon">${ICONS.sparkles}</div>
+                            <h3 style="font-size:1.1rem; font-weight:800; margin-bottom:6px;">Još nemate vlastitih kvizova</h3>
+                            <p style="font-size:0.875rem; color:#64748b; max-width:440px; margin:0 auto 18px;">
+                                Kreirajte vlastiti kviz s prilagođenim pitanjima, odaberite težinu i izazovite prijatelje.
+                            </p>
+                            <button onclick="app.navigate('create')" class="btn btn-primary">+ Izradi prvi kviz</button>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="quiz-grid">
+                            ${customQuizzes.map(quiz => this.createQuizCardHTML(quiz)).join('')}
+                        </div>
+                    `;
+                }
+
+                html += `</div></div>`;
+                container.innerHTML = html;
+            },
+
+            createQuizCardHTML(quiz) {
+                const iconSVG = ICONS[quiz.icon] || ICONS.sparkles;
+                const totalInBank = quiz.questions.length;
+                const roundCount = Math.min(15, totalInBank);
+                const unseenCount = this.getUnseenCountForQuiz(quiz);
+
+                return `
+                    <div class="quiz-card">
+                        <div>
+                            <div class="quiz-card-top">
+                                <div class="cat-icon ${quiz.colorClass || 'grad-violet'}">
+                                    ${iconSVG}
+                                </div>
+                                <div class="quiz-badges">
+                                    <span class="badge badge-prog">&#8599; Lako &rarr; Teško</span>
+                                    <span class="badge badge-count">${totalInBank} ${this.pluralizeQuestions(totalInBank)} u bazi &bull; ${roundCount} po rundi</span>
+                                    ${quiz.isCustom ? `
+                                        <button onclick="app.deleteCustomQuiz('${quiz.id}')" class="icon-btn-delete" title="Obriši kviz">
+                                            ${ICONS.trash}
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <h3 class="quiz-card-title">${this.escapeHTML(quiz.title)}</h3>
+                            <p class="quiz-card-desc">${this.escapeHTML(quiz.description)}</p>
+                            <p style="font-size:0.76rem; font-weight:700; color:#4f46e5; margin-bottom:14px;">
+                                &#10024; Neodigranih pitanja: ${unseenCount} / ${totalInBank}
+                            </p>
+                        </div>
+                        <button onclick="app.openSetupModal('${quiz.id}')" class="btn btn-dark">
+                            &#9654; Igraj kviz
+                        </button>
+                    </div>
+                `;
+            },
+
+            pluralizeQuestions(count) {
+                if (count % 10 === 1 && count % 100 !== 11) return 'pitanje';
+                if ([2, 3, 4].includes(count % 10) && ![12, 13, 14].includes(count % 100)) return 'pitanja';
+                return 'pitanja';
+            },
+
+            deleteCustomQuiz(id) {
+                this.showConfirm(
+                    'Brisanje kviza',
+                    'Jeste li sigurni da želite trajno obrisati ovaj kviz?',
+                    () => {
+                        this.state.quizzes = this.state.quizzes.filter(q => q.id !== id);
+                        this.saveCustomQuizzes();
+                        this.showToast('Kviz je obrisan.', 'info');
+                        this.renderHome(document.getElementById('app-container'));
+                    }
+                );
+            },
+
+            /**
+             * MODAL PRIJE IGRE
+             */
+            openSetupModal(quizId) {
+                const quiz = this.state.quizzes.find(q => q.id === quizId);
+                if (!quiz) return;
+
+                this.state.activeQuiz = quiz;
+                const totalInBank = quiz.questions.length;
+                const roundCount = Math.min(15, totalInBank);
+                const unseenCount = this.getUnseenCountForQuiz(quiz);
+
+                document.getElementById('setup-category-badge').textContent = quiz.category;
+                document.getElementById('setup-quiz-title').textContent = quiz.title;
+                document.getElementById('setup-quiz-desc').textContent = `${quiz.description} (Runda: ${roundCount} od ${totalInBank} ${this.pluralizeQuestions(totalInBank)} • Neodigrano: ${unseenCount})`;
+                document.getElementById('player-name').value = this.state.playerName !== 'Igrač' ? this.state.playerName : '';
+
+                document.getElementById('setup-modal').classList.add('open');
+            },
+
+            closeSetupModal() {
+                document.getElementById('setup-modal').classList.remove('open');
+            },
+
+            startQuiz() {
+                const quiz = this.state.activeQuiz;
+                if (!quiz) return;
+
+                const nameInput = document.getElementById('player-name').value.trim();
+                this.state.playerName = nameInput || 'Gost igrač';
+                safeStorage.set('kvizmajstor_last_player', this.state.playerName);
+
+                this.state.activeSessionQuestions = this.buildSessionQuestions(quiz);
+                this.state.useTimer = document.getElementById('timer-toggle').checked;
+                this.state.currentQuestionIndex = 0;
+                this.state.score = 0;
+                this.state.correctCount = 0;
+                this.state.userAnswers = [];
+                this.state.isAnswered = false;
+
+                this.closeSetupModal();
+                this.navigate('play');
+            },
+
+            /**
+             * POGLED 2: IGRANJE KVIZA
+             */
+            renderPlay(container) {
+                const quiz = this.state.activeQuiz;
+                const sessionQuestions = this.state.activeSessionQuestions;
+                if (!quiz || !sessionQuestions || sessionQuestions.length === 0) {
+                    this.navigate('home');
+                    return;
+                }
+
+                const qIndex = this.state.currentQuestionIndex;
+                const questionObj = sessionQuestions[qIndex];
+                const totalQuestions = sessionQuestions.length;
+                const diffKey = questionObj.difficulty || 'medium';
+                const diffMeta = DIFFICULTY_META[diffKey] || DIFFICULTY_META.medium;
+
+                this.state.isAnswered = false;
+                this.state.timeLeft = 15;
+
+                const letters = ['A', 'B', 'C', 'D'];
+
+                const progressSegmentsHTML = sessionQuestions.map((q, idx) => {
+                    const qDiff = DIFFICULTY_META[q.difficulty || 'medium'] || DIFFICULTY_META.medium;
+                    let cls = 'seg-item';
+                    if (idx < qIndex) cls += ` ${qDiff.segClass}`;
+                    else if (idx === qIndex) cls += ` ${qDiff.segClass} seg-current`;
+                    return `<div class="${cls}" title="Pitanje ${idx + 1}: ${qDiff.label}"></div>`;
+                }).join('');
+
+                container.innerHTML = `
+                    <div class="play-wrapper fade-in">
+                        <div class="play-hud">
+                            <div class="hud-top">
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <button onclick="app.confirmQuitQuiz()" class="btn btn-secondary" style="padding:8px 12px;" title="Napusti kviz">&larr;</button>
+                                    <div>
+                                        <span style="font-size:0.75rem; font-weight:800; text-transform:uppercase; color:#4f46e5;">${this.escapeHTML(quiz.title)}</span>
+                                        <p style="font-size:0.9rem; font-weight:700; color:#334155;">Pitanje <strong>${qIndex + 1}</strong> od ${totalQuestions}</p>
+                                    </div>
+                                </div>
+
+                                <div class="hud-badges">
+                                    <span class="pill ${diffMeta.badgeClass}">
+                                        ${diffMeta.label} (${diffMeta.basePoints}b)
+                                    </span>
+                                    <span id="current-score" class="pill pill-score">
+                                        &#9733; ${this.state.score} bodova
+                                    </span>
+                                    ${this.state.useTimer ? `
+                                        <span id="timer-box" class="pill pill-timer">
+                                            &#9201; <span id="timer-display">15s</span>
+                                        </span>
+                                    ` : ''}
+                                </div>
+                            </div>
+
+                            <div class="progress-segments">
+                                ${progressSegmentsHTML}
+                            </div>
+                        </div>
+
+                        <div class="question-box">
+                            <h2 class="question-text">${this.escapeHTML(questionObj.question)}</h2>
+
+                            <div class="options-list">
+                                ${questionObj.options.map((opt, idx) => `
+                                    <button onclick="app.handleAnswer(${idx})" id="option-btn-${idx}" class="option-btn">
+                                        <div class="opt-left">
+                                            <span class="opt-letter">${letters[idx]}</span>
+                                            <span class="opt-text">${this.escapeHTML(opt)}</span>
+                                        </div>
+                                        <div id="option-icon-${idx}"></div>
+                                    </button>
+                                `).join('')}
+                            </div>
+
+                            <div id="feedback-area" class="feedback-bar">
+                                <div id="feedback-message" style="font-size:0.9rem; font-weight:700; width:100%;"></div>
+                                <div class="auto-next-track">
+                                    <div id="auto-next-fill" class="auto-next-fill"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                if (this.state.useTimer) {
+                    this.startTimer();
+                }
+            },
+
+            startTimer() {
+                this.stopTimer();
+                this.state.timerInterval = setInterval(() => {
+                    this.state.timeLeft--;
+                    const display = document.getElementById('timer-display');
+                    const box = document.getElementById('timer-box');
+
+                    if (display) display.textContent = `${this.state.timeLeft}s`;
+                    if (this.state.timeLeft <= 5 && box) {
+                        box.classList.add('danger', 'pulse-fast');
+                    }
+
+                    if (this.state.timeLeft <= 0) {
+                        this.stopTimer();
+                        this.handleAnswer(-1);
+                    }
+                }, 1000);
+            },
+
+            stopTimer() {
+                if (this.state.timerInterval) {
+                    clearInterval(this.state.timerInterval);
+                    this.state.timerInterval = null;
+                }
+            },
+
+            clearAutoAdvance() {
+                if (this.state.autoAdvanceTimeout) {
+                    clearTimeout(this.state.autoAdvanceTimeout);
+                    this.state.autoAdvanceTimeout = null;
+                }
+            },
+
+            handleAnswer(selectedIndex) {
+                if (this.state.isAnswered) return;
+                this.state.isAnswered = true;
+                this.stopTimer();
+                this.clearAutoAdvance();
+
+                const sessionQuestions = this.state.activeSessionQuestions;
+                const questionObj = sessionQuestions[this.state.currentQuestionIndex];
+                const correctIndex = questionObj.correct;
+                const isCorrect = selectedIndex === correctIndex;
+                const isTimeout = selectedIndex === -1;
+                const diffKey = questionObj.difficulty || 'medium';
+                const diffMeta = DIFFICULTY_META[diffKey] || DIFFICULTY_META.medium;
+
+                let pointsEarned = 0;
+                if (isCorrect) {
+                    this.state.correctCount++;
+                    const basePoints = diffMeta.basePoints;
+                    const timeBonus = this.state.useTimer ? Math.round((this.state.timeLeft / 15) * 50) : 20;
+                    pointsEarned = basePoints + timeBonus;
+                    this.state.score += pointsEarned;
+
+                    const scoreDisplay = document.getElementById('current-score');
+                    if (scoreDisplay) scoreDisplay.innerHTML = `&#9733; ${this.state.score} bodova`;
+                }
+
+                this.state.userAnswers.push({
+                    question: questionObj.question,
+                    options: questionObj.options,
+                    difficulty: diffKey,
+                    selectedIndex: selectedIndex,
+                    correctIndex: correctIndex,
+                    isCorrect: isCorrect,
+                    pointsEarned: pointsEarned
+                });
+
+                const buttons = document.querySelectorAll('.option-btn');
+                buttons.forEach((btn, idx) => {
+                    btn.disabled = true;
+                    const iconContainer = document.getElementById(`option-icon-${idx}`);
+
+                    if (idx === correctIndex) {
+                        btn.classList.add('correct');
+                        if (iconContainer) iconContainer.innerHTML = ICONS.checkCircle;
+                    } else if (idx === selectedIndex && !isCorrect) {
+                        btn.classList.add('wrong');
+                        if (iconContainer) iconContainer.innerHTML = ICONS.xCircle;
+                    } else {
+                        btn.classList.add('dimmed');
+                    }
+                });
+
+                const feedbackArea = document.getElementById('feedback-area');
+                const feedbackMsg = document.getElementById('feedback-message');
+                const autoNextFill = document.getElementById('auto-next-fill');
+                const hasMoreQuestions = this.state.currentQuestionIndex + 1 < sessionQuestions.length;
+                const nextHint = hasMoreQuestions ? 'Sljedeće pitanje dolazi automatski...' : 'Učitavanje rezultata...';
+
+                if (feedbackArea) feedbackArea.classList.add('show');
+
+                if (feedbackMsg) {
+                    if (isCorrect) {
+                        feedbackMsg.innerHTML = `<div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px;"><span style="color:#059669;">&#10004; Točno! +${pointsEarned} bodova</span><span style="font-size:0.8rem; color:#64748b; font-weight:600;">${nextHint}</span></div>`;
+                    } else if (isTimeout) {
+                        feedbackMsg.innerHTML = `<div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px;"><span style="color:#d97706;">&#9201; Vrijeme je isteklo!</span><span style="font-size:0.8rem; color:#64748b; font-weight:600;">${nextHint}</span></div>`;
+                    } else {
+                        feedbackMsg.innerHTML = `<div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px;"><span style="color:#e11d48;">&#10006; Netočno!</span><span style="font-size:0.8rem; color:#64748b; font-weight:600;">${nextHint}</span></div>`;
+                    }
+                }
+
+                if (autoNextFill) {
+                    requestAnimationFrame(() => {
+                        autoNextFill.style.transform = 'scaleX(0)';
+                    });
+                }
+
+                this.state.autoAdvanceTimeout = setTimeout(() => {
+                    this.state.autoAdvanceTimeout = null;
+                    this.nextQuestion();
+                }, 1450);
+            },
+
+            nextQuestion() {
+                this.clearAutoAdvance();
+                const sessionQuestions = this.state.activeSessionQuestions;
+                if (!sessionQuestions || this.state.currentView !== 'play') return;
+
+                if (this.state.currentQuestionIndex + 1 < sessionQuestions.length) {
+                    this.state.currentQuestionIndex++;
+                    this.renderPlay(document.getElementById('app-container'));
+                } else {
+                    this.finishQuiz();
+                }
+            },
+
+            confirmQuitQuiz() {
+                this.showConfirm(
+                    'Napuštanje kviza',
+                    'Jeste li sigurni da želite prekinuti kviz? Trenutni napredak neće biti spremljen.',
+                    () => this.navigate('home')
+                );
+            },
+
+            finishQuiz() {
+                const quiz = this.state.activeQuiz;
+                const total = this.state.activeSessionQuestions.length;
+                const percentage = Math.round((this.state.correctCount / total) * 100);
+
+                this.saveHighScore({
+                    id: Date.now(),
+                    playerName: this.state.playerName,
+                    quizTitle: quiz.title,
+                    category: quiz.category,
+                    score: this.state.score,
+                    correct: this.state.correctCount,
+                    total: total,
+                    percentage: percentage,
+                    date: new Date().toLocaleDateString('hr-HR')
+                });
+
+                this.navigate('results');
+            },
+
+            /**
+             * POGLED 3: REZULTATI I DETALJNA ANALIZA
+             */
+            renderResults(container) {
+                const quiz = this.state.activeQuiz;
+                const sessionQuestions = this.state.activeSessionQuestions;
+                if (!quiz || !sessionQuestions || sessionQuestions.length === 0) {
+                    this.navigate('home');
+                    return;
+                }
+
+                const total = sessionQuestions.length;
+                const correct = this.state.correctCount;
+                const percentage = Math.round((correct / total) * 100);
+
+                let badgeText = 'Dobar pokušaj!';
+                let badgeStyle = 'background:#fef3c7; color:#92400e;';
+                if (percentage >= 80) {
+                    badgeText = 'Izvanredan rezultat!';
+                    badgeStyle = 'background:#d1fae5; color:#047857;';
+                } else if (percentage >= 50) {
+                    badgeText = 'Vrlo dobro znanje!';
+                    badgeStyle = 'background:#e0e7ff; color:#4338ca;';
+                }
+
+                container.innerHTML = `
+                    <div class="play-wrapper fade-in">
+                        <div class="results-summary">
+                            <div class="trophy-circle">
+                                ${ICONS.trophy}
+                            </div>
+                            <span class="badge" style="${badgeStyle} margin-bottom:10px;">${badgeText}</span>
+                            <h1 style="font-size:1.75rem; font-weight:800; margin-bottom:4px;">Čestitamo, ${this.escapeHTML(this.state.playerName)}!</h1>
+                            <p style="font-size:0.9rem; color:#64748b;">Završili ste kviz <strong>${this.escapeHTML(quiz.title)}</strong></p>
+
+                            <div class="stats-grid">
+                                <div class="stat-box">
+                                    <p class="stat-label">Ukupno bodova</p>
+                                    <p class="stat-val" style="color:#4f46e5;">${this.state.score}</p>
+                                </div>
+                                <div class="stat-box">
+                                    <p class="stat-label">Točni odgovori</p>
+                                    <p class="stat-val" style="color:#059669;">${correct} / ${total}</p>
+                                </div>
+                                <div class="stat-box">
+                                    <p class="stat-label">Uspješnost</p>
+                                    <p class="stat-val">${percentage}%</p>
+                                </div>
+                            </div>
+
+                            <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px;">
+                                <button onclick="app.openSetupModal('${quiz.id}')" class="btn btn-primary">&#8635; Igraj ponovno</button>
+                                <button onclick="app.navigate('leaderboard')" class="btn" style="background:#fef3c7; color:#92400e;">Ljestvica rezultata</button>
+                                <button onclick="app.navigate('home')" class="btn btn-secondary">Svi kvizovi</button>
+                            </div>
+                        </div>
+
+                        <div class="panel-card">
+                            <h3 style="font-size:1.2rem; font-weight:800; margin-bottom:16px;">Detaljna analiza odgovora</h3>
+                            ${this.state.userAnswers.map((item, idx) => {
+                                const diffMeta = DIFFICULTY_META[item.difficulty || 'medium'] || DIFFICULTY_META.medium;
+                                return `
+                                    <div class="review-card ${item.isCorrect ? 'ok' : 'bad'}">
+                                        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px;">
+                                            <p style="font-weight:700; font-size:0.95rem; flex:1;">
+                                                <span style="color:#94a3b8;">${idx + 1}.</span> ${this.escapeHTML(item.question)}
+                                            </p>
+                                            <div style="display:flex; gap:6px;">
+                                                <span class="badge ${diffMeta.badgeClass}">${diffMeta.label}</span>
+                                                <span class="badge" style="${item.isCorrect ? 'background:#d1fae5; color:#047857;' : 'background:#ffe4e6; color:#be123c;'}">
+                                                    ${item.isCorrect ? `+${item.pointsEarned}b` : '0b'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <p style="font-size:0.85rem; font-weight:600; color:${item.isCorrect ? '#047857' : '#e11d48'}; margin-bottom:4px;">
+                                            ${item.isCorrect ? '&#10004;' : '&#10006;'} Vaš odgovor: ${item.selectedIndex === -1 ? 'Vrijeme je isteklo (nema odgovora)' : this.escapeHTML(item.options[item.selectedIndex])}
+                                        </p>
+                                        ${!item.isCorrect ? `
+                                            <p style="font-size:0.85rem; font-weight:600; color:#047857;">
+                                                &#10004; Točan odgovor: ${this.escapeHTML(item.options[item.correctIndex])}
+                                            </p>
+                                        ` : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            },
+
+            /**
+             * POGLED 4: IZRADA VLASTITOG KVIZA
+             */
+            renderCreate(container) {
+                if (this.state.draftQuestions.length === 0) {
+                    this.state.draftQuestions = [
+                        { question: '', options: ['', '', '', ''], correct: 0, difficulty: 'easy' }
+                    ];
+                }
+
+                container.innerHTML = `
+                    <div class="play-wrapper fade-in">
+                        <div style="margin-bottom:20px;">
+                            <h1 class="section-title">Izradi vlastiti kviz</h1>
+                            <p class="section-desc">Kreirajte vlastiti kviz. Pitanja će se pri spremanju automatski poredati od lakših prema težima.</p>
+                        </div>
+
+                        <form onsubmit="app.handleSaveCustomQuiz(event)">
+                            <div class="panel-card">
+                                <h2 style="font-size:1.05rem; font-weight:800; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid #f1f5f9;">1. Osnovni podaci</h2>
+                                <div class="form-grid-2">
+                                    <div class="form-group">
+                                        <label class="form-label">Naziv kviza *</label>
+                                        <input type="text" id="new-quiz-title" required class="form-input" placeholder="npr. Hrvatski sportaši">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Kategorija *</label>
+                                        <select id="new-quiz-category" class="form-select">
+                                            <option value="Korisnički kviz">Korisnički kviz</option>
+                                            <option value="Opće znanje">Opće znanje</option>
+                                            <option value="Znanost">Znanost i tehnologija</option>
+                                            <option value="Povijest">Povijest</option>
+                                            <option value="Geografija">Geografija</option>
+                                            <option value="Film i serije">Film i serije</option>
+                                            <option value="Glazba">Glazba</option>
+                                            <option value="Sport">Sport</option>
+                                            <option value="Kultura">Književnost i umjetnost</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label class="form-label">Kratki opis kviza</label>
+                                    <input type="text" id="new-quiz-desc" class="form-input" placeholder="O čemu se radi u ovom kvizu?">
+                                </div>
+                            </div>
+
+                            <div id="draft-questions-container">
+                                ${this.renderDraftQuestionsHTML()}
+                            </div>
+
+                            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px;">
+                                <button type="button" onclick="app.addDraftQuestion()" class="btn btn-secondary" style="border:2px dashed #c7d2fe; color:#4338ca; background:#fff;">
+                                    + Dodaj novo pitanje
+                                </button>
+                                <button type="submit" class="btn btn-primary">
+                                    Spremi kviz
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                `;
+            },
+
+            renderDraftQuestionsHTML() {
+                const letters = ['A', 'B', 'C', 'D'];
+                return this.state.draftQuestions.map((q, qIdx) => `
+                    <div class="panel-card fade-in">
+                        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:14px;">
+                            <span class="badge" style="background:#eef2ff; color:#4338ca;">Pitanje #${qIdx + 1}</span>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <label style="font-size:0.75rem; font-weight:700; color:#64748b;">Težina:</label>
+                                <select onchange="app.updateDraftDifficulty(${qIdx}, this.value)" class="form-select" style="width:auto; padding:5px 10px; font-size:0.8rem;">
+                                    <option value="easy" ${q.difficulty === 'easy' ? 'selected' : ''}>Lako (100b)</option>
+                                    <option value="medium" ${q.difficulty === 'medium' ? 'selected' : ''}>Srednje (150b)</option>
+                                    <option value="hard" ${q.difficulty === 'hard' ? 'selected' : ''}>Teško (250b)</option>
+                                </select>
+                                ${this.state.draftQuestions.length > 1 ? `
+                                    <button type="button" onclick="app.removeDraftQuestion(${qIdx})" class="icon-btn-delete" title="Ukloni pitanje">
+                                        ${ICONS.trash}
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Tekst pitanja *</label>
+                            <input type="text" required value="${this.escapeHTML(q.question)}" oninput="app.updateDraftQuestionText(${qIdx}, this.value)" class="form-input" placeholder="Unesite pitanje...">
+                        </div>
+
+                        <label style="display:block; font-size:0.75rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:8px;">
+                            Ponuđeni odgovori (označite kružić pokraj točnog odgovora) *
+                        </label>
+                        <div class="form-grid-2">
+                            ${q.options.map((opt, oIdx) => `
+                                <div class="option-edit-box ${q.correct === oIdx ? 'is-correct' : ''}">
+                                    <input type="radio" name="correct-q-${qIdx}" ${q.correct === oIdx ? 'checked' : ''} onchange="app.updateDraftCorrect(${qIdx}, ${oIdx})" style="cursor:pointer;">
+                                    <span style="font-weight:800; font-size:0.75rem; color:#94a3b8;">${letters[oIdx]}</span>
+                                    <input type="text" required value="${this.escapeHTML(opt)}" oninput="app.updateDraftOption(${qIdx}, ${oIdx}, this.value)" placeholder="Odgovor ${letters[oIdx]}">
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+            },
+
+            escapeHTML(str) {
+                if (typeof str !== 'string') return '';
+                return str
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            },
+
+            updateDraftQuestionText(qIdx, val) {
+                this.state.draftQuestions[qIdx].question = val;
+            },
+
+            updateDraftDifficulty(qIdx, val) {
+                this.state.draftQuestions[qIdx].difficulty = val;
+            },
+
+            updateDraftOption(qIdx, oIdx, val) {
+                this.state.draftQuestions[qIdx].options[oIdx] = val;
+            },
+
+            updateDraftCorrect(qIdx, oIdx) {
+                this.state.draftQuestions[qIdx].correct = oIdx;
+                const container = document.getElementById('draft-questions-container');
+                if (container) container.innerHTML = this.renderDraftQuestionsHTML();
+            },
+
+            addDraftQuestion() {
+                const count = this.state.draftQuestions.length;
+                const suggestedDiff = count < 5 ? 'easy' : count < 10 ? 'medium' : 'hard';
+                this.state.draftQuestions.push({
+                    question: '',
+                    options: ['', '', '', ''],
+                    correct: 0,
+                    difficulty: suggestedDiff
+                });
+                const container = document.getElementById('draft-questions-container');
+                if (container) container.innerHTML = this.renderDraftQuestionsHTML();
+            },
+
+            removeDraftQuestion(qIdx) {
+                if (this.state.draftQuestions.length <= 1) return;
+                this.state.draftQuestions.splice(qIdx, 1);
+                const container = document.getElementById('draft-questions-container');
+                if (container) container.innerHTML = this.renderDraftQuestionsHTML();
+            },
+
+            handleSaveCustomQuiz(e) {
+                e.preventDefault();
+
+                const title = document.getElementById('new-quiz-title').value.trim();
+                const category = document.getElementById('new-quiz-category').value;
+                const desc = document.getElementById('new-quiz-desc').value.trim() || 'Vlastiti kviz izrađen u KvizMajstoru.';
+
+                if (!title) {
+                    this.showToast('Molimo unesite naziv kviza.', 'error');
+                    return;
+                }
+
+                for (let i = 0; i < this.state.draftQuestions.length; i++) {
+                    const q = this.state.draftQuestions[i];
+                    if (!q.question.trim() || q.options.some(opt => !opt.trim())) {
+                        this.showToast(`Molimo popunite sva polja u pitanju #${i + 1}.`, 'error');
+                        return;
+                    }
+                }
+
+                const newQuizId = 'custom-' + Date.now();
+                const sortedQuestions = this.sortQuestionsByDifficulty(
+                    JSON.parse(JSON.stringify(this.state.draftQuestions)).map((q, idx) => ({
+                        ...q,
+                        id: `${newQuizId}_q_${idx}`
+                    }))
+                );
+
+                const newQuiz = {
+                    id: newQuizId,
+                    title: title,
+                    category: category,
+                    description: desc,
+                    icon: 'sparkles',
+                    colorClass: 'grad-violet',
+                    isCustom: true,
+                    questions: sortedQuestions
+                };
+
+                this.state.quizzes.push(newQuiz);
+                this.saveCustomQuizzes();
+                this.state.draftQuestions = [];
+                this.showToast('Vaš kviz je uspješno spremljen!', 'success');
+                this.navigate('home');
+            },
+
+            /**
+             * POGLED 5: LJESTVICA NAJBOLJIH REZULTATA
+             */
+            renderLeaderboard(container) {
+                const scores = this.state.highScores;
+
+                container.innerHTML = `
+                    <div class="play-wrapper fade-in">
+                        <div class="section-header">
+                            <div>
+                                <h1 class="section-title">Ljestvica najboljih</h1>
+                                <p class="section-desc">Najbolji rezultati ostvareni u kvizovima</p>
+                            </div>
+                            ${scores.length > 0 ? `
+                                <button onclick="app.clearLeaderboard()" class="btn btn-danger-outline">Očisti ljestvicu</button>
+                            ` : ''}
+                        </div>
+
+                        ${scores.length === 0 ? `
+                            <div class="empty-box">
+                                <div class="empty-icon">${ICONS.trophy}</div>
+                                <h3 style="font-size:1.15rem; font-weight:800; margin-bottom:6px;">Ljestvica je trenutno prazna</h3>
+                                <p style="font-size:0.875rem; color:#64748b; max-width:420px; margin:0 auto 18px;">
+                                    Odigrajte bilo koji kviz i vaš će se rezultat automatski pojaviti ovdje!
+                                </p>
+                                <button onclick="app.navigate('home')" class="btn btn-primary">Odaberi kviz i igraj</button>
+                            </div>
+                        ` : `
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th style="width:54px; text-align:center;">#</th>
+                                            <th>Igrač</th>
+                                            <th>Kviz</th>
+                                            <th style="text-align:center;">Točnost</th>
+                                            <th style="text-align:right;">Bodovi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${scores.map((entry, idx) => {
+                                            let rankHTML = `<span style="font-weight:700; color:#64748b;">${idx + 1}.</span>`;
+                                            if (idx === 0) rankHTML = `<span class="rank-pill rank-1">1</span>`;
+                                            else if (idx === 1) rankHTML = `<span class="rank-pill rank-2">2</span>`;
+                                            else if (idx === 2) rankHTML = `<span class="rank-pill rank-3">3</span>`;
+
+                                            return `
+                                                <tr>
+                                                    <td style="text-align:center;">${rankHTML}</td>
+                                                    <td>
+                                                        <p style="font-weight:700; color:#0f172a;">${this.escapeHTML(entry.playerName)}</p>
+                                                        <p style="font-size:0.75rem; color:#94a3b8;">${this.escapeHTML(entry.date)}</p>
+                                                    </td>
+                                                    <td>
+                                                        <span style="font-weight:600; color:#1e293b;">${this.escapeHTML(entry.quizTitle)}</span>
+                                                        <span style="display:block; font-size:0.75rem; color:#94a3b8;">${this.escapeHTML(entry.category)}</span>
+                                                    </td>
+                                                    <td style="text-align:center;">
+                                                        <span class="badge" style="${entry.percentage >= 80 ? 'background:#d1fae5; color:#047857;' : 'background:#eef2ff; color:#4338ca;'}">
+                                                            ${entry.correct}/${entry.total} (${entry.percentage}%)
+                                                        </span>
+                                                    </td>
+                                                    <td style="text-align:right; font-weight:800; font-size:0.95rem; color:#4f46e5;">
+                                                        ${entry.score}
+                                                    </td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `}
+                    </div>
+                `;
+            },
+
+            clearLeaderboard() {
+                this.showConfirm(
+                    'Brisanje ljestvice',
+                    'Jeste li sigurni da želite obrisati sve rezultate s ljestvice?',
+                    () => {
+                        this.state.highScores = [];
+                        safeStorage.remove('kvizmajstor_high_scores');
+                        this.showToast('Ljestvica je očišćena.', 'info');
+                        this.renderLeaderboard(document.getElementById('app-container'));
+                    }
+                );
+            }
+        };
+
+        // Dijagnostika grešaka za mobilni WebView
+        window.onerror = function(message, source, lineno, colno) {
+            const banner = document.getElementById('error-banner');
+            if (banner) {
+                banner.style.display = 'block';
+                banner.textContent = 'Greška pri učitavanju (' + lineno + ':' + colno + '): ' + message;
+            }
+            return false;
+        };
+
+        // Odmah pokreni aplikaciju uz fallback provjeru
+        (function bootstrapApp() {
+            const runInit = () => {
+                if (app && typeof app.init === 'function' && !window.__kmBooted) {
+                    window.__kmBooted = true;
+                    app.init();
+                }
+            };
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', runInit);
+            } else {
+                runInit();
+            }
+            window.addEventListener('load', runInit);
+        })();
+    </script>
+</body>
+</html>
